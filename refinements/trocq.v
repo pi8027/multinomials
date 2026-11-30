@@ -18,9 +18,18 @@ Import GRing.Theory.
 
 Section Trocq.
 
-Variable (I : choiceType) (vm : positive -> I).
-Variable (C : Type) (eqbC : C -> C -> bool) (zeroC : C).
-Variable (R : pzSemiRingType) (CtoR : C -> R).
+Variable (I : choiceType) (vm : positive -> I) (vm_inv : I -> positive).
+Variable (C : Type) (eqbC : C -> C -> bool) (zeroC : C) (oneC : C).
+Hypothesis (addC mulC : C -> C -> C).
+Variable (R : nzSemiRingType) (CtoR : C -> R).
+Variable (RtoC : R -> C).
+Hypothesis (CtoR_eqb : forall c c', (eqtype.eq_op (CtoR c) (CtoR c')) = (eqbC c c')).
+Hypothesis (CtoR_0 : CtoR zeroC = 0).
+Hypothesis (CtoR_1 : CtoR oneC = 1).
+Hypothesis (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
+Hypothesis (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
+Hypothesis vm_invP : cancel vm_inv vm.
+Hypothesis RtoCP : cancel RtoC CtoR.
 
 (* To circumvent a Trocq limitation we need to define a constant for the types
    we want to define the refinement relation on.
@@ -36,26 +45,99 @@ Definition Pol := (CPol.t C).
     *)
 Definition pol : Type := {malg R[{cmonom I}]}.
 
+Definition f : pol -> Pol := (malg_to_CPol vm_inv eqbC zeroC oneC addC mulC RtoC).
+Definition g : Pol -> pol := (CPol_to_malg vm CtoR).
+Lemma fgK : cancel f g. Proof. by apply malg_to_CPolK. Defined.
+
+Definition splitInj : @SplitInj.type pol Pol.
+Proof.
+unshelve econstructor.
+exact: f.
+exact: g.
+exact: fgK.
+Defined.
+
+(* defines the relation as the graph of malg_to_CPol,
+   instead of the graph of CPol_to_malg map as were currently doing.
+ *)
+
+Definition RelParam : Hierarchy.Param2b4.Rel Pol pol.
+Proof. by apply SplitInj.toParamSym; apply splitInj. Defined.
+
+(* With the relation above we can translate (forall p, p = p) into (forall P, P = P).
+   However, we cannot directly (forall p q, p + q = q + p) into the corresponding one in Pol.
+   We have proofs the addition preserves the graph of CPol_to_malg, but the relation now is phrased in terms of malg_to_CPol.
+   We have this issue for every lemma X_R.
+   These lemmas can be recovered with the two axioms below.
+*)
+
+Definition is_norm P := is_norm eqbC zeroC P.
+Axiom gf_can : {in is_norm, cancel g f}.
+Axiom norm_im_f : forall p, is_norm (f p).
+
+
+Definition RelParamSym : Hierarchy.Param42b.Rel pol Pol.
+Proof. apply: Param2b4_sym; apply RelParam. Defined.
+
+Trocq Use Param01_paths.
+
 Definition Rel : Pol -> pol -> Type :=
   fun P p => CPol_R vm eqbC zeroC CtoR p P.
+
+Lemma RelRelP: forall p P, Rel P p -> RelParam P p.
+Proof.
+rewrite /sym_rel/Rel/CPol_R -/g.
+rewrite /Hierarchy.rel/=/sym_rel/graph.
+by move=> p P [<- normP]; rewrite gf_can.
+Defined.
+
+Lemma RelRel_inv : forall p P, is_norm P -> RelParam P p -> Rel P p.
+Proof.
+rewrite /sym_rel/Rel/CPol_R -/g.
+rewrite /Hierarchy.rel/=/sym_rel/graph.
+move=> p P normP fpP.
+by split; rewrite // -fpP fgK.
+Defined.
 
 Definition Map : Pol -> pol := (CPol_to_malg vm CtoR).
 
 Definition Rel_in_graph : forall P p, Rel P p -> Map P = p.
 Proof. by move=> P p [<-]. Defined.
 
-Definition RelParam : Hierarchy.Param2b0.Rel Pol pol.
+(* Axiom pol_uip : forall (p q : pol) (e1 e2: p = q), e1 = e2. *)
+
+(* Lemma Rel_irrel : forall P p (r1 r2 : Rel P p), r1 = r2. *)
+(* Proof. *)
+(*   move=> P p. *)
+(*   rewrite /sym_rel/Rel/CPol_R -/g -/(is_norm P). *)
+(*   move=> [eq1 normP1] [eq2 normP2]. *)
+(*   rewrite (eqtype.bool_irrelevance normP1 normP2). *)
+(*   by rewrite (pol_uip eq1 eq2). *)
+(* Defined. *)
+
+(* Definition RelParam_w : Hierarchy.Param2b4.Rel Pol pol. *)
+Definition RelParam_w : Hierarchy.Param2b3.Rel Pol pol.
 Proof.
-- eexists; last by constructor.
+- eexists.
 by econstructor; exact: Rel_in_graph.
+rewrite /sym_rel; unshelve econstructor.
+- exact: f.
+- move=> p P fpP.
+  apply RelRel_inv=> //.
+  by rewrite -fpP norm_im_f //.
+- exact: RelRelP.
+(* - rewrite /sym_rel. *)
+(*   move=> p P r/=. *)
+(*   move: (RelRel_inv _ _)=> r2. *)
+(*   apply Rel_irrel. *)
 Defined.
 
-Definition RelParamSym : Hierarchy.Param02b.Rel pol Pol.
-Proof. apply: Param2b0_sym; apply RelParam. Defined.
+(* Definition RelParam_wSym : Hierarchy.Param42b.Rel pol Pol. *)
+Definition RelParam_wSym : Hierarchy.Param32b.Rel pol Pol.
+Proof. apply: Param2b3_sym; apply RelParam_w. Defined.
 
-Trocq Use RelParam.
-Trocq Use RelParamSym.
-Trocq Use Param01_paths.
+Trocq Use RelParam_w.
+Trocq Use RelParam_wSym.
 
 (* We can turn arguments of type Pol into arguments of type pol *)
 Goal (forall (T : Type), Pol -> T).
@@ -71,68 +153,60 @@ Proof.
   suff : Pol by [].
   Abort.
 
-Section operations.
-
-  Hypothesis (CtoR_0 : CtoR zeroC = 0).
-  Definition zeroP : Pol := (CPol.zeroP zeroC).
-  Definition zero_pol : pol := 0.
-  (* the type RelParam zeroP 0 fails in the use case afterwards *)
-  Definition zero_R_sym : RelParamSym zero_pol zeroP := zero_R vm eqbC CtoR_0.
-  Trocq Use zero_R_sym.
-  Definition zero_RR : RelParam zeroP zero_pol := zero_R vm eqbC CtoR_0.
-  Trocq Use zero_RR.
-
-  (* we cannot turn this goal into forall p, p = p because we are missing a
-     function of type pol -> Pol that is included in CPol_R *)
+(* we cannot turn this goal into forall p, p = p only Pol in normal form can be
+   turned into a Pol. *)
   Goal (forall (P : Pol), P = P).
   Proof.
     Fail trocq.
   (* It fails because the type of the goal is a dependent function,
      and for the proof transfer to work one needs the graph of CPol_to_malg to
      be included in CPol_R. That is, we need the refinement relation to be also
-     of kind 2a. However, CPol_R cannot be proved 2a since it requires the
-     polynomial P to be in normal form. We could compose with a normalization
-     procedure by default to sort this out.
+     of kind 2a. However, we can only turn polynomials in normal form into pol.
+     This type of goal will never work for Pol, but it could for
+     P : Pol | is_norm P.
+     If the goal[P] was instead goal[normalize P], then we would be able to
+     transfer. We could compose with a normalization procedure by default to
+     sort this out.
    *)
     Abort.
 
-  (* This is not a dependent type, however we still fail since we need a map pol -> Pol
-     that is included in CPol_R (a 2b relation in the other direction) to be
-     able to transport over an equality in Pol.
-  *)
-  Goal zeroP = zeroP.
-  Proof.
-    Fail trocq.
-    Abort.
-
-  (* The following transport succeeds.
-     We have zero_R which guarantees that the image of zero_pol under the map
-     (CPol_to_malg) is zeroP and is included in CPol_R.
-   *)
-  Goal zero_pol = zero_pol.
-  Proof.
-    trocq.
-    suff: zeroP = zeroP by [].
-    Abort.
-
+  (* turns an arbitrary pol into an arbitary Pol *)
   Goal (forall (p : pol), p = p).
   Proof.
-    Fail trocq.
-    (* requires a map Pol -> pol s.t. the output is in the relation. *)
+  trocq.
+  suff : forall p' : Pol, p' = p' by [].
     Abort.
 
-  Hypothesis (addC : C -> C -> C).
-  Hypothesis (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
-  (* A definition fails if eqtype is imported *)
-  Hypothesis (CtoR_eqb : forall c c', (eqtype.eq_op (CtoR c) (CtoR c')) = (eqbC c c')).
+Section operations.
+
+  Definition zeroP : Pol := (CPol.zeroP zeroC).
+  Definition zero_pol : pol := 0.
+  Definition zero_R_sym : RelParam_wSym zero_pol zeroP := zero_R vm eqbC CtoR_0.
+  Trocq Use zero_R_sym.
+  Definition zero_RR : RelParam_w zeroP zero_pol := zero_R vm eqbC CtoR_0.
+  Trocq Use zero_RR.
+
+  Goal zeroP = zeroP.
+  Proof.
+    trocq.
+  suff : zero_pol = zero_pol by [].
+    Abort.
+
+  Goal zero_pol = zero_pol.
+  Proof.
+  trocq.
+  suff: zeroP = zeroP by [].
+    Abort.
 
   Definition addPol : Pol -> Pol -> Pol := CPol.addP eqbC zeroC addC.
   Definition addpol : pol -> pol -> pol := fun p q => p + q.
-  Definition add_R : forall P p, RelParam P p -> forall Q q, RelParam Q q ->
-                                                  RelParam (addPol P Q) (addpol p q).
+
+  Lemma add_R : forall P p, RelParam_w P p -> forall Q q, RelParam_w Q q ->
+                                                    RelParam_w (addPol P Q) (addpol p q).
   Proof. by move=> P p pR Q q qR; apply add_R. Defined.
-  Definition add_R_sym : forall p P, RelParamSym p P -> forall q Q, RelParamSym q Q ->
-                                                  RelParamSym (addpol p q) (addPol P Q).
+
+  Definition add_R_sym : forall p P, RelParam_wSym p P -> forall q Q, RelParam_wSym q Q ->
+                                                  RelParam_wSym (addpol p q) (addPol P Q).
   Proof. by move=> P p pR Q q qR; apply add_R. Defined.
 
   Trocq Use add_R add_R_sym.
@@ -143,48 +217,62 @@ Section operations.
     suff: (addPol zeroP zeroP = zeroP) by [].
     Abort.
 
-  Hypothesis inj_vm : injective vm.
+  Goal (forall P : Pol, addPol P zeroP = P) -> forall (p : pol), addpol p zero_pol = p.
+  Proof.
+  move=> H.
+  trocq.
+  exact: H.
+  Abort.
+
   Definition eqbPol : Pol -> Pol -> Type := fun P Q => (CPol.eqbP eqbC P Q).
   Definition eqbpol : pol -> pol -> Type := fun p q => (eqtype.eq_op p q).
-  Definition eqb_R : forall P p, RelParam P p ->
-                            forall Q q, RelParam Q q ->
-                                   Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q).
+  Hypothesis inj_vm : injective vm.
+
+  Definition eqb_R : forall P p, RelParam_w P p ->
+                            forall Q q, RelParam_w Q q ->
+                                   Hierarchy.Param11.Rel (eqbPol P Q) (eqbpol p q).
+                                  (* if one defines the conclusion below instead,
+                                    the Trocq fails in elaboration *)
+                                   (* Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q). *)
   Proof.
   move=> P p /(eqb_R inj_vm CtoR_eqb CtoR_0) H Q q.
   move=> /H; rewrite /eqbpol/eqbPol=> ->.
   exact: id_Param11.
   Defined.
 
-  Trocq Use eqb_R.
-  (* problem in Trocq elaboration, this should work *)
-  (* to-do: debug why does this fails *)
-  Goal (eqbpol zero_pol zero_pol).
-    Proof.
-      Fail trocq.
-      eapply eqb_R.
-      - exact: zero_RR.
-      - exact: zero_RR.
-    Abort.
-
-  Definition eqb_R_sym : forall p P, RelParamSym p P ->
-                            forall q Q , RelParamSym q Q ->
-                                   Hierarchy.Param11.Rel (eqbPol P Q) (eqbpol p q).
+  Definition eqb_R_sym : forall p P, RelParam_wSym p P ->
+                            forall q Q , RelParam_wSym q Q ->
+                                   Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q).
   Proof.
   move=> p P pR q Q qR.
   by apply Param11_sym; apply eqb_R.
   Defined.
+
+  Trocq Use eqb_R.
   Trocq Use eqb_R_sym.
 
-  (* problem in Trocq elaboration, this should work *)
-  (* to-do: debug why does this fails *)
+  Goal forall p q, (eqbpol q p).
+    Proof.
+      trocq.
+      suff : forall p' q' : Pol, eqbPol q' p'. by [].
+      Abort.
+
+  Goal forall P Q, (eqbPol Q P).
+  Proof.
+    Fail trocq. (* not every Pol is a pol *)
+    Abort.
+
+  Goal (eqbpol zero_pol zero_pol).
+    Proof.
+      trocq.
+      suff: eqbPol zeroP zeroP. by [].
+      Abort.
+
   Goal (eqbPol zeroP zeroP).
-      Fail trocq.
-      (* it should be as follows *)
-      eapply eqb_R_sym.
-      - exact: zero_R_sym.
-      - exact: zero_R_sym.
+      trocq.
+      suff: eqbpol zero_pol zero_pol by [].
       Abort.
 
 End operations.
-
 End Trocq.
+
