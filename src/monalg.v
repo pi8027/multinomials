@@ -1585,7 +1585,6 @@ Proof. by move=> m'; apply/eqP/cmP => i; rewrite divcmE mulcmE addnK. Qed.
 
 Lemma mulKcm m : cancel (mmul m) (@divcm _ ^~ m).
 Proof. by move=> m'; rewrite mulmC mulcmK. Qed.
->>>>>>> 7154fac (Canonicity and refinement proofs for CPol.t)
 
 Lemma cmE_eq0 m i : (m i == 0%N) = (i \notin finsupp m).
 Proof. by rewrite memNfinsupp. Qed.
