@@ -76,7 +76,7 @@ by move=> /and4P[/Pos.eqb_eq-> /Pos.eqb_eq-> /IHP-> /IHQ->].
 Qed.
 
 Lemma eqbPrefl : reflexive eqbC -> reflexive eqbP.
-Proof. by move=> ?; elim => //= i j _ -> _ ->; rewrite !Pos.eqb_refl. Qed.
+Proof. by move=> ?; elim=> //= i j _ -> _ ->; rewrite !Pos.eqb_refl. Qed.
 
 End Def.
 
@@ -284,7 +284,7 @@ Section EvalSemiRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -330,7 +330,7 @@ Lemma eval_mkPinjX s i j P Q :
 Proof.
 case: P => [c|[i'|i'|] j' P' Q']/=; try by do ?[lia|f_equal].
 - by have [/eqbCeq->|//=] := ifP; rewrite CtoR_0 mulr0 add0r eval_mkPinjS.
-have [/(eqbPcorrect eqbCeq)->|]//= := ifP.
+case: ifP => //; case: Q' => //= c' /eqbCeq ->.
 by rewrite Pos.add_1_l Pos.pred_succ CtoR_0 addr0 Pos2Nat.inj_add exprD mulrA.
 Qed.
 
@@ -493,7 +493,7 @@ Section EvalRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
