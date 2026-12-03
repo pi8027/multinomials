@@ -320,6 +320,12 @@ Proof. by rewrite !mulrA commrX. Qed.
 Let mulrAC_vmX x y i n : x * y * vm i ^+ n = x * vm i ^+ n * y.
 Proof. by rewrite -!mulrA commrX. Qed.
 
+Lemma congr_eval s P Q : eqbP eqbC P Q -> evalP s P = evalP s Q.
+Proof.
+elim: P Q s => [c|i j P IHP Q IHQ] [c'|i' j' P' Q']//= s; first exact: eqbCeq.
+by move=> /and4P[/Pos.eqb_spec<- /Pos.eqb_spec<- /IHP<- /IHQ<-].
+Qed.
+
 Lemma eval_mkPinjS i' s P : evalP s (mkPinjS i' P) = evalP (Pos.add i' s) P.
 Proof. by case: P => //= i j P Q; do ?[lia|f_equal]. Qed.
 

@@ -77,7 +77,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R).
 Context (CtoR : C -> R) (vm : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -164,7 +164,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R).
 Context (CtoR : C -> R) (vm : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -227,7 +227,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -267,7 +267,7 @@ Let evalME :=
 Lemma eval_norm_semimodule me : evalM 1 (norm_semimodule me) = evalME me.
 Proof.
 apply/eval_norm_semimodule => //.
-- exact/CPol.eqbPcorrect.
+- exact/CPol.congr_eval.
 - exact/CPol.evalDP.
 - exact/CPol.evalMP.
 exact/CPol.eval_norm_semiring.
@@ -280,7 +280,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -323,7 +323,7 @@ Let evalME :=
 Lemma eval_norm_module me : evalM 1 (norm_module me) = evalME me.
 Proof.
 apply/eval_norm_module => //.
-- exact/CPol.eqbPcorrect.
+- exact/CPol.congr_eval.
 - exact/CPol.evalNP.
 - exact/CPol.evalDP.
 - exact/CPol.evalMP.
@@ -342,7 +342,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -381,7 +381,7 @@ Let evalME :=
 Lemma eval_norm_semimodule me : evalM 1 (norm_semimodule me) = evalME me.
 Proof.
 apply/eval_norm_semimodule => //.
-- exact/NCPol.eqbPcorrect.
+- exact/NCPol.congr_eval.
 - exact/NCPol.evalDP.
 - exact/NCPol.evalMP.
 exact/NCPol.eval_norm_semiring.
@@ -394,7 +394,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -434,7 +434,7 @@ Let evalME := @evalME PExpr U 0 +%R -%R (fun x => GRing.scale (evalPE x)) vmU.
 Lemma eval_norm_module me : evalM 1 (norm_module me) = evalME me.
 Proof.
 apply/eval_norm_module => //.
-- exact/NCPol.eqbPcorrect.
+- exact/NCPol.congr_eval.
 - exact/NCPol.evalNP.
 - exact/NCPol.evalDP.
 - exact/NCPol.evalMP.
@@ -453,7 +453,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
 Context (cvmR ncvmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -506,7 +506,7 @@ Let evalME :=
 Lemma eval_norm_semimodule me : evalM 1 (norm_semimodule me) = evalME me.
 Proof.
 apply/eval_norm_semimodule => //.
-- exact/NCPol.eqbPcorrect/CPol.eqbPcorrect.
+- exact/NCPol.congr_eval/CPol.congr_eval.
 - exact/Mixed.evalDP.
 - exact/Mixed.evalMP.
 exact/Mixed.eval_norm_semiring.
@@ -519,7 +519,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
 Context (cvmR ncvmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -574,7 +574,7 @@ Let evalME := @evalME PExpr U 0 +%R -%R (fun x => GRing.scale (evalPE x)) vmU.
 Lemma eval_norm_module me : evalM 1 (norm_module me) = evalME me.
 Proof.
 apply/eval_norm_module => //.
-- exact/NCPol.eqbPcorrect/CPol.eqbPcorrect.
+- exact/NCPol.congr_eval/CPol.congr_eval.
 - exact/Mixed.evalNP.
 - exact/Mixed.evalDP.
 - exact/Mixed.evalMP.

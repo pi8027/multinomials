@@ -238,7 +238,7 @@ Section EvalSemiRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -272,6 +272,12 @@ Fixpoint evalP P : R :=
   | Pc c => CtoR c
   | PX m P Q => \prod_(i <- m) vm i * evalP P + evalP Q
   end.
+
+Lemma congr_eval P Q : eqbP eqbC P Q -> evalP P = evalP Q.
+Proof.
+elim: P Q => [c|m P IHP Q IHQ] [c'|m' P' Q']//=; first exact: eqbCeq.
+by move=> /and3P[/(list_eqb_correct Peqb_true_eq)<- /IHP<- /IHQ<-].
+Qed.
 
 Lemma eval_mkPX m P Q :
   evalP (mkPX m P Q) = (\prod_(i <- m) vm i) * evalP P + evalP Q.
@@ -377,7 +383,7 @@ Section EvalRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).

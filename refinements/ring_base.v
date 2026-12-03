@@ -22,7 +22,7 @@ Section EvalSemiRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (CtoR : C -> R) (cvm ncvm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -53,8 +53,8 @@ Notation evalP := (@NCPol.evalP CPol R evalCP ncvm).
 
 Implicit Types (P Q : Pol).
 
-Let eqbCPeq (P Q : CPol) : eqbCP P Q -> P = Q.
-Proof. exact: CPol.eqbPcorrect. Qed.
+Let eqbCPeq (P Q : CPol) : eqbCP P Q -> evalCP P = evalCP Q.
+Proof. exact: CPol.congr_eval. Qed.
 
 Lemma evalDP P Q : evalP (addP P Q) = evalP P + evalP Q.
 Proof. exact/NCPol.evalDP/CPol.evalDP. Qed.
@@ -94,7 +94,7 @@ Section EvalRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (cvm ncvm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> c = c').
+Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
