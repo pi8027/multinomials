@@ -508,6 +508,7 @@ Context (C : Type) (is_normC : pred C) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : nzSemiRingType) (CtoR : C -> R) (RtoC : R -> C).
 
+Context (is_normC_C : forall x, is_normC (RtoC x)).
 Context (is_normC_0 : is_normC zeroC).
 Context (is_normC_1 : is_normC oneC).
 Context (is_normC_D : {in is_normC &, forall c c', is_normC (addC c c')}).
@@ -538,6 +539,8 @@ Proof. by move=> c ? c' ?; apply/eqP/idP => [/eqbCcomplete->|/eqbCsound]. Qed.
 Notation CPol_to_malg := (@CPol_to_malg I vm C R CtoR).
 Notation CPol_R := (@CPol_R I vm C is_normC eqbC zeroC R CtoR).
 
+Let eqb_R (vm_inj : injective vm) :=
+  eqb_R vm_inj is_normC_0 is_normC_1 eqbCsound eqbCcomplete CtoR_0.
 Let zero_R := zero_R vm eqbC is_normC_0 CtoR_0.
 Let one_R := one_R vm eqbC zeroC is_normC_1 CtoR_1.
 Let CPol_to_malg_D := CPol_to_malg_D vm eqbCsound CtoR_0 CtoR_D.
@@ -565,6 +568,15 @@ Definition malg_to_CPol (p : {malg R[cmonom I]}) : t C :=
   foldr (fun m => addP (mulP (Pc (RtoC p@_m)) (monom_to_CPol m)))
     zeroP (msupp p).
 
+Lemma norm_malg_to_CPol p : is_norm (malg_to_CPol p).
+Proof.
+rewrite /malg_to_CPol; elim: (msupp p : seq _) => //= m supp IHsupp.
+apply/normDP => //; apply/normMCP; rewrite // /monom_to_CPol.
+elim: (finsupp m : seq _) => //= i {}supp {}IHsupp.
+apply/normMP => //; apply/normXPN => //; apply/norm_mkXi => //.
+by apply/negP => /eqbCsound; apply/eqP; rewrite CtoR_1 CtoR_0 oner_neq0.
+Qed.
+
 Lemma malg_to_CPolK :
   cancel vm_inv vm -> cancel RtoC CtoR -> cancel malg_to_CPol CPol_to_malg.
 Proof.
@@ -583,10 +595,16 @@ by rewrite monom_to_CPolK /CPol_to_malg/= RtoCK [LHS]fgmulUU mulr1 mul1m.
 Qed.
 
 Lemma CPol_to_malgK :
-  (forall c, is_normC c -> eqbC (RtoC (CtoR c)) c) ->
+  cancel vm_inv vm -> cancel RtoC CtoR ->
+  cancel vm vm_inv -> (forall c, is_normC c -> eqbC (RtoC (CtoR c)) c) ->
   forall P, is_norm P -> eqbP (malg_to_CPol (CPol_to_malg P)) P.
 Proof.
-Abort.
+move=> vm_invK RtoCK vmK CtoRK P HP.
+have vm_inj := can_inj vmK.
+suff Hl : CPol_R (CPol_to_malg P) (malg_to_CPol (CPol_to_malg P)).
+  by rewrite -(eqb_R vm_inj Hl (erefl, HP)).
+by split; [rewrite malg_to_CPolK | exact: norm_malg_to_CPol].
+Qed.
 
 End RefinementsNzSemiRing.
 
