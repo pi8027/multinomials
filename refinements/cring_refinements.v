@@ -1,11 +1,10 @@
-From Trocq Require Import Param_bool Param_nat Param_trans Trocq Stdlib.
 From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
 From mathcomp Require Import finmap monalg.
 From mathcomp Require Import zify.
-From mathcomp Require Import param monalg_ext cring_base.
+From mathcomp Require Import monalg_ext cring_base.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -211,124 +210,6 @@ Proof. by case: n => //= n; exact/normXPpos. Qed.
 
 End NormalForm.
 
-(* Apply the param2 translation to CPol.t and its operations *)
-Elpi derive.param2 t.
-Elpi derive.param2 eqbP.
-Elpi derive.param2 zeroP.
-Elpi derive.param2 oneP.
-Elpi derive.param2 mkPinjS.
-Elpi derive.param2 mkPinjX.
-Elpi derive.param2 mkXi.
-Elpi derive.param2 mkX.
-Elpi derive.param2 oppP.
-Elpi derive.param2 addPC.
-Elpi derive.param2 addPX.
-Elpi derive.param2 addPIX.
-Elpi derive.param2 addP.
-Elpi derive.param2 mapP'.
-Elpi derive.param2 mulCP.
-Elpi derive.param2 mulPC.
-Elpi derive.param2 mulPI.
-Elpi derive.param2 mulPIX.
-Elpi derive.param2 mulP.
-Elpi derive.param2 powPpos.
-Elpi derive.param2 powPN.
-Elpi derive.param2 is_norm_aux.
-Elpi derive.param2 is_norm.
-Elpi derive.param2 evalP.
-
-(* The map function for CPol.t *)
-Section Map.
-Context (C C' : Type) (f : C -> C').
-
-Fixpoint mapP (P : t C) : t C' :=
-  match P with
-  | Pc c => Pc (f c)
-  | PinjX i j P Q => PinjX i j (mapP P) (mapP Q)
-  end.
-
-Lemma t_R_mapP (P : t C) : t_R (fun x y => f y = x) (mapP P) P.
-Proof.
-by elim: P => [c|i j P IHP Q IHQ]/=;
-  constructor => //; apply: positive_R_refl.
-Qed.
-
-Lemma mapP_t_R (P : t C') (P' : t C) :
-  t_R (fun x y => f y = x) P P' -> mapP P' = P.
-Proof.
-elim; first by move=> _ c <-.
-by move=> i _ /positive_R_eq <- j _ /positive_R_eq <- _ {}P _ <- _ {}Q _ <-.
-Qed.
-
-End Map.
-
-(* Some naturality results *)
-Section OpsMap.
-Context (C C' : Type) (CtoC' : C -> C').
-Context (is_normC : pred C) (is_normC' : pred C').
-Context (CtoC'_is_norm : forall x, is_normC' (CtoC' x) = is_normC x).
-Context (eqbC : C -> C -> bool) (eqbC' : C' -> C' -> bool).
-Context (CtoC'_eqb : forall x y, eqbC' (CtoC' x) (CtoC' y) = eqbC x y).
-Context (zeroC : C) (zeroC' : C') (CtoC'_0 : CtoC' zeroC = zeroC').
-Context (oneC : C) (oneC' : C') (CtoC'_1 : CtoC' oneC = oneC').
-Context (oppC : C -> C) (oppC' : C' -> C').
-Context (CtoC'_N : forall x, CtoC' (oppC x) = oppC' (CtoC' x)).
-Context (addC : C -> C -> C) (addC' : C' -> C' -> C').
-Context (CtoC'_D : forall x y, CtoC' (addC x y) = addC' (CtoC' x) (CtoC' y)).
-Context (mulC : C -> C -> C) (mulC' : C' -> C' -> C').
-Context (CtoC'_M : forall x y, CtoC' (mulC x y) = mulC' (CtoC' x) (CtoC' y)).
-
-Let C_R (c' : C') (c : C) := CtoC' c = c'.
-
-Let is_normC_R : forall c' c, C_R c' c -> bool_R (is_normC' c') (is_normC c).
-Proof. by move=> _ ? <-; rewrite CtoC'_is_norm; exact/bool_R_refl. Qed.
-
-Let eqbC_R : forall c1' c1, C_R c1' c1 -> forall c2' c2, C_R c2' c2 ->
-  bool_R (eqbC' c1' c2') (eqbC c1 c2).
-Proof. by move=> _ ? <- _ ? <-; rewrite CtoC'_eqb; exact/bool_R_refl. Qed.
-
-Let oppC_R : forall c' c, C_R c' c -> C_R (oppC' c') (oppC c).
-Proof. by move=> _ ? <-; apply/CtoC'_N. Qed.
-
-Let addC_R : forall c1' c1, C_R c1' c1 -> forall c2' c2, C_R c2' c2 ->
-  C_R (addC' c1' c2') (addC c1 c2).
-Proof. by move=> _ ? <- _ ? <-; apply/CtoC'_D. Qed.
-
-Let mulC_R : forall c1' c1, C_R c1' c1 -> forall c2' c2, C_R c2' c2 ->
-  C_R (mulC' c1' c2') (mulC c1 c2).
-Proof. by move=> _ ? <- _ ? <-; apply/CtoC'_M. Qed.
-
-Lemma mapP_eqb P Q : eqbP eqbC' (mapP CtoC' P) (mapP CtoC' Q) = eqbP eqbC P Q.
-Proof. apply/bool_R_eq/eqbP_R/t_R_mapP/t_R_mapP/eqbC_R. Qed.
-
-Lemma mapP_N P : mapP CtoC' (oppP oppC P) = oppP oppC' (mapP CtoC' P).
-Proof. exact/mapP_t_R/oppP_R/t_R_mapP. Qed.
-
-Lemma mapP_D P Q :
-  mapP CtoC' (addP eqbC zeroC addC P Q) =
-  addP eqbC' zeroC' addC' (mapP CtoC' P) (mapP CtoC' Q).
-Proof. exact/mapP_t_R/addP_R/t_R_mapP/t_R_mapP. Qed.
-
-Lemma mapP_M P Q :
-  mapP CtoC' (mulP eqbC zeroC oneC addC mulC P Q) =
-  mulP eqbC' zeroC' oneC' addC' mulC' (mapP CtoC' P) (mapP CtoC' Q).
-Proof. exact/mapP_t_R/mulP_R/t_R_mapP/t_R_mapP. Qed.
-
-Lemma mapP_XN P n :
-  mapP CtoC' (powPN eqbC zeroC oneC addC mulC P n) =
-  powPN eqbC' zeroC' oneC' addC' mulC' (mapP CtoC' P) n.
-Proof. exact/mapP_t_R/powPN_R/N_R_refl/t_R_mapP. Qed.
-
-Lemma mapP_is_norm_aux P :
-  is_norm_aux eqbC' zeroC' (mapP CtoC' P) = is_norm_aux eqbC zeroC P.
-Proof. exact/bool_R_eq/is_norm_aux_R/t_R_mapP/CtoC'_0/eqbC_R. Qed.
-
-Lemma mapP_is_norm P :
-  is_norm is_normC' eqbC' zeroC' (mapP CtoC' P) = is_norm is_normC eqbC zeroC P.
-Proof. exact/bool_R_eq/is_norm_R/t_R_mapP/CtoC'_0/eqbC_R/is_normC_R. Qed.
-
-End OpsMap.
-
 (* Refinements *)
 Section RefinementsSemiRing.
 Context (I : choiceType) (vm : positive -> I).
@@ -366,12 +247,6 @@ Let eqbCP : forall c, is_normC c -> forall c', is_normC c' ->
 Proof. by move=> c ? c' ?; apply/eqP/idP => [/eqbCcomplete->|/eqbCsound]. Qed.
 
 (* The specification function *)
-Let pre_CPol_to_malg' (s : positive) : t R -> {malg R[cmonom I]} :=
-  evalP malgC (fun i => << ucm (vm i) >>)
-    +%R *%R (@GRing.exp {malg R[cmonom I]}) s.
-
-Let pre_CPol_to_malg := pre_CPol_to_malg' 1.
-
 Definition CPol_to_malg' (s : positive) : t C -> {malg R[cmonom I]} :=
   evalP (malgC \o CtoR) (fun i => << ucm (vm i) >>)
     +%R *%R (@GRing.exp {malg R[cmonom I]}) s.
