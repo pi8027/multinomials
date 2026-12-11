@@ -4,7 +4,7 @@ From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
 From mathcomp Require Import finmap monalg.
 From mathcomp Require Import zify.
-From mathcomp Require Import monalg_ext cring_base.
+From mathcomp Require Import BinInt_ext monalg_ext cring_base.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -242,7 +242,7 @@ Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 Notation is_norm_aux := (@is_norm_aux C eqbC zeroC).
 Notation is_norm := (@is_norm C is_normC eqbC zeroC).
 
-Let eqbCP : forall c, is_normC c -> forall c', is_normC c' ->
+Lemma eqbCP : forall c, is_normC c -> forall c', is_normC c' ->
   (CtoR c == CtoR c') = eqbC c c'.
 Proof. by move=> c ? c' ?; apply/eqP/idP => [/eqbCcomplete->|/eqbCsound]. Qed.
 
@@ -532,12 +532,10 @@ Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
 Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 Notation is_norm := (@is_norm C is_normC eqbC zeroC).
 
-Let eqbCP : forall c, is_normC c -> forall c', is_normC c' ->
-  (CtoR c == CtoR c') = eqbC c c'.
-Proof. by move=> c ? c' ?; apply/eqP/idP => [/eqbCcomplete->|/eqbCsound]. Qed.
-
 Notation CPol_to_malg := (@CPol_to_malg I vm C R CtoR).
 Notation CPol_R := (@CPol_R I vm C is_normC eqbC zeroC R CtoR).
+
+Let eqbCP := eqbCP eqbCsound eqbCcomplete.
 
 Let eqb_R (vm_inj : injective vm) :=
   eqb_R vm_inj is_normC_0 is_normC_1 eqbCsound eqbCcomplete CtoR_0.
@@ -626,11 +624,9 @@ Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 
 Notation oppP := (@oppP C oppC).
 
-Let eqbCP : forall c, is_normC c -> forall c', is_normC c' ->
-  (CtoR c == CtoR c') = eqbC c c'.
-Proof. by move=> c ? c' ?; apply/eqP/idP => [/eqbCcomplete->|/eqbCsound]. Qed.
-
 Notation CPol_R := (@CPol_R I vm C is_normC eqbC zeroC R CtoR).
+
+Let eqbCP := eqbCP eqbCsound eqbCcomplete.
 
 Lemma opp_R : forall p P, CPol_R p P -> CPol_R (- p) (oppP P).
 Proof.
