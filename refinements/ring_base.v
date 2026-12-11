@@ -22,7 +22,7 @@ Section EvalSemiRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (CtoR : C -> R) (cvm ncvm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -81,7 +81,7 @@ Let evalPE := @evalPE C R 0 1 +%R *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
 Lemma eval_norm_semiring pe : evalP (norm_semiring pe) = evalPE pe.
 Proof.
 elim: pe => //.
-- by move=> ?; rewrite /= CPol.eval_mkXi// Pos.add_1_r Pos.pred_succ.
+- by move=> ?; rewrite NCPol.eval_Pc CPol.eval_mkXi// Pos.add_1_r Pos.pred_succ.
 - by move=> ?; rewrite NCPol.eval_mkXi.
 - by move=> /= ? <- ? <-; rewrite evalDP.
 - by move=> /= ? <- ? <-; rewrite evalMP.
@@ -94,7 +94,7 @@ Section EvalRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (cvm ncvm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -139,7 +139,7 @@ Let evalPE :=
 Lemma eval_norm_ring pe : evalP (norm_ring pe) = evalPE pe.
 Proof.
 elim: pe => //.
-- by move=> ?; rewrite /= CPol.eval_mkXi// Pos.add_1_r Pos.pred_succ.
+- by move=> ?; rewrite NCPol.eval_Pc CPol.eval_mkXi// Pos.add_1_r Pos.pred_succ.
 - by move=> ?; rewrite NCPol.eval_mkXi.
 - by move=> /= ? <- ? <-; rewrite evalDP.
 - by move=> /= ? <- ? <-; rewrite evalMP.

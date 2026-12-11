@@ -1,9 +1,24 @@
+(* Original work copyright INRIA, CNRS and Coq/Rocq contributors              *)
+(* Modified work copyright 2026 Inria                                         *)
+(*                                                                            *)
+(* This file was derived from Ring_polynom.v of the Rocq standard library.    *)
+(* The original copyright notice is included below.                           *)
+
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
 From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
-From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
-From mathcomp Require Import finmap zify.
-From mathcomp Require Import syntax.
+From mathcomp Require Import bigop nmodule rings_modules_and_algebras zify.
+From mathcomp Require Import BinInt_ext syntax.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -15,31 +30,6 @@ Local Open Scope ring_scope.
 Import GRing.Theory.
 
 Local Arguments Pos.add : simpl never.
-
-HB.instance Definition _ := hasDecEq.Build positive Pos.eqb_spec.
-
-Variant Z_pos_sub_spec (x y : positive) : Z -> Set :=
-  | Z_pos_sub_Eq : x = y -> Z_pos_sub_spec Z0
-  | Z_pos_sub_Gt z : x = Pos.add y z -> Z_pos_sub_spec (Z.pos z)
-  | Z_pos_sub_Lt z : y = Pos.add x z -> Z_pos_sub_spec (Z.neg z).
-
-Lemma Z_pos_subP (x y : positive) : Z_pos_sub_spec x y (Z.pos_sub x y).
-Proof.
-case E : (Pos.compare x y); move: E.
-- by move=> /Pos.compare_eq <-; rewrite Z.pos_sub_diag; constructor.
-- move=> /Pos.compare_lt_iff /[dup] ltxy /Z.pos_sub_lt ->; constructor.
-  by rewrite Pos.add_comm Pos.sub_add.
-move=> /Pos.compare_gt_iff /[dup] ltyx /Z.pos_sub_gt ->; constructor.
-by rewrite Pos.add_comm Pos.sub_add.
-Qed.
-
-Lemma Pos_add_pred_l (x y : positive) :
-  (1 < x)%positive -> Pos.add (Pos.pred x) y = Pos.pred (Pos.add x y).
-Proof. lia. Qed.
-
-Lemma Pos_add_pred_r (x y : positive) :
-  (1 < y)%positive -> Pos.add x (Pos.pred y) = Pos.pred (Pos.add x y).
-Proof. lia. Qed.
 
 (******************************************************************************)
 (* Computation-oriented representation of (commutative) polynomials, also     *)
@@ -284,7 +274,7 @@ Section EvalSemiRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -301,7 +291,6 @@ Notation addPC := (@addPC C addC).
 Notation addPX := (@addPX C eqbC zeroC).
 Notation addPIX := (@addPIX C eqbC zeroC addC).
 Notation addP := (@addP C eqbC zeroC addC).
-Notation mapP := (@mapP C).
 Notation mulPC := (@mulPC C eqbC zeroC oneC mulC).
 Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
 Notation mulPI := (@mulPI C eqbC zeroC oneC mulC).
@@ -322,7 +311,8 @@ Proof. by rewrite -!mulrA commrX. Qed.
 
 Lemma congr_eval s P Q : eqbP eqbC P Q -> evalP s P = evalP s Q.
 Proof.
-elim: P Q s => [c|i j P IHP Q IHQ] [c'|i' j' P' Q']//= s; first exact: eqbCeq.
+elim: P Q s => [c|i j P IHP Q IHQ] [c'|i' j' P' Q']//= s.
+  exact: eqbCsound.
 by move=> /and4P[/Pos.eqb_spec<- /Pos.eqb_spec<- /IHP<- /IHQ<-].
 Qed.
 
@@ -335,8 +325,8 @@ Lemma eval_mkPinjX s i j P Q :
     vm (Pos.pred s') ^+ Pos.to_nat j * evalP (Pos.pred s') P + evalP s' Q.
 Proof.
 case: P => [c|[i'|i'|] j' P' Q']/=; try by do ?[lia|f_equal].
-- by have [/eqbCeq->|//=] := ifP; rewrite CtoR_0 mulr0 add0r eval_mkPinjS.
-case: ifP => //; case: Q' => //= c' /eqbCeq ->.
+- by have [/eqbCsound->|//=] := ifP; rewrite CtoR_0 mulr0 add0r eval_mkPinjS.
+case: ifP => //; case: Q' => //= c' /eqbCsound ->.
 by rewrite Pos.add_1_l Pos.pred_succ CtoR_0 addr0 Pos2Nat.inj_add exprD mulrA.
 Qed.
 
@@ -388,16 +378,16 @@ Qed.
 (* Multiplication *)
 Lemma evalMPC s P c : evalP s (mulPC P c) = evalP s P * CtoR c.
 Proof.
-rewrite /mulPC; have [/eqbCeq->|_] := ifP; first by rewrite /= CtoR_0 mulr0.
-have [/eqbCeq->|_] := ifP; first by rewrite /= CtoR_1 mulr1.
+rewrite /mulPC; have [/eqbCsound->|_] := ifP; first by rewrite /= CtoR_0 mulr0.
+have [/eqbCsound->|_] := ifP; first by rewrite /= CtoR_1 mulr1.
 elim: P s => [c'|i j P IHP Q IHQ] s/=; first by rewrite CtoR_M.
 by rewrite eval_mkPinjX IHP IHQ mulrA mulrDl.
 Qed.
 
 Lemma evalMCP s c P : evalP s (mulCP c P) = CtoR c * evalP s P.
 Proof.
-rewrite /mulCP; have [/eqbCeq->|_] := ifP; first by rewrite /= CtoR_0 mul0r.
-have [/eqbCeq->|_] := ifP; first by rewrite /= CtoR_1 mul1r.
+rewrite /mulCP; have [/eqbCsound->|_] := ifP; first by rewrite /= CtoR_0 mul0r.
+have [/eqbCsound->|_] := ifP; first by rewrite /= CtoR_1 mul1r.
 elim: P s => [c'|i j P IHP Q IHQ] s/=; first by rewrite CtoR_M.
 by rewrite eval_mkPinjX IHP IHQ mulrCA_vmX mulrDr.
 Qed.
@@ -499,7 +489,7 @@ Section EvalRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).

@@ -2,7 +2,7 @@ From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
-From mathcomp Require Import syntax cring_base ncring_base ring_base.
+From mathcomp Require Import BinInt_ext syntax cring_base ncring_base ring_base.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -77,7 +77,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R).
 Context (CtoR : C -> R) (vm : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -104,7 +104,7 @@ Lemma eval_mkMX s i x v :
   evalM s (mkMX i x v) =
     CtoR x *: vm (Pos.pred (Pos.add i s)) + evalM (Pos.add i s) v.
 Proof.
-rewrite /mkMX; case: ifP => [/eqbCeq->|//].
+rewrite /mkMX; case: ifP => [/eqbCsound->|//].
 by rewrite CtoR_0 scale0r add0r eval_mkMinj.
 Qed.
 
@@ -164,7 +164,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R).
 Context (CtoR : C -> R) (vm : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -227,7 +227,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -280,7 +280,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -342,7 +342,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -394,7 +394,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
 Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
@@ -453,7 +453,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
 Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
 Context (cvmR ncvmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
@@ -519,7 +519,7 @@ Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
 Context (cvmR ncvmR : positive -> R) (vmU : positive -> U).
-Context (eqbCeq : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).

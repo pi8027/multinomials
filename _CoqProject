@@ -4,6 +4,7 @@ src/mpoly.v
 src/ssrcomplements.v
 src/xfinmap.v
 refinements/param.v
+refinements/BinInt_ext.v
 refinements/monalg_ext.v
 refinements/syntax.v
 refinements/cring_base.v
