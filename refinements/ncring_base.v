@@ -97,10 +97,10 @@ Fixpoint oppP P : t :=
   | PX i n P Q => PX i n (oppP P) (oppP Q)
   end.
 
-Fixpoint addPC P (c : C) : t :=
+Fixpoint addCP (c : C) P : t :=
   match P with
-  | Pc c' => Pc (addC c' c)
-  | PX i n P Q => PX i n P (addPC Q c)
+  | Pc c' => Pc (addC c c')
+  | PX i n P Q => PX i n P (addCP c Q)
   end.
 
 (* Addition *)
@@ -110,7 +110,7 @@ Context (addP : t -> t -> t) (P : t).
 (* PX i n P zeroP + Q *)
 Fixpoint addPX i n Q : t :=
   match Q with
-  | Pc c => PX i n P Q
+  | Pc c => mkPX i n P Q
   | PX j m Ql Qr =>
     match Pos.compare i j with
     | Lt => mkPX i n P Q
@@ -128,11 +128,11 @@ End addP.
 
 Fixpoint addP P Q {struct P} : t :=
   match P with
-  | Pc c => addPC Q c
+  | Pc c => addCP c Q
   | PX i n Pl Pr =>
     let fix addP' Q {struct Q} :=
       match Q with
-      | Pc c => addPC P c
+      | Pc c => addCP c P
       | PX j m Ql Qr =>
         match Pos.compare i j with
         | Lt => PX i n Pl (addP Pr Q)
@@ -163,7 +163,7 @@ Definition mulCP c P : t :=
 Fixpoint mulP P Q {struct P} : t :=
   match P with
   | Pc c => mulCP c Q
-  | PX i n Pl Pr => mkPX i n (mulP Pl Q) (mulP Pr Q)
+  | PX i n Pl Pr => addPX addP (mulP Pl Q) i n (mulP Pr Q)
   end.
 
 Fixpoint powPpos (res P : t) (p : positive) : t :=
@@ -196,14 +196,14 @@ Notation zeroP := (@zeroP C zeroC).
 Notation oneP := (@oneP C oneC).
 Notation mkPX := (@mkPX C eqbC zeroC).
 Notation mkXi := (@mkXi C zeroC oneC).
-Notation addPC := (@addPC C addC).
+Notation addCP := (@addCP C addC).
 Notation addPX := (@addPX C eqbC zeroC).
 Notation addP := (@addP C eqbC zeroC addC).
 Notation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
 Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Notation mulP := (@mulP C eqbC zeroC oneC mulC).
-Notation powPpos := (@powPpos C eqbC zeroC oneC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC mulC).
+Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Notation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
+Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 
 Implicit Types (P Q : t).
 
@@ -235,14 +235,15 @@ Lemma eval_mkXi i : evalP (mkXi i) = vm i.
 Proof. by rewrite /= CtoR_1 CtoR_0 expr1 mulr1 addr0. Qed.
 
 (* Addition *)
-Lemma evalDPC c P : evalP (addPC P c) = evalP P + CtoR c.
-Proof. by elim: P => [c'|i n Pl _ Pr IHPr]//=; rewrite IHPr addrA. Qed.
+Lemma evalDPC c P : evalP (addCP c P) = CtoR c + evalP P.
+Proof. by elim: P => [c'|i n Pl _ Pr IHPr]//=; rewrite IHPr addrCA. Qed.
 
 Lemma evalDPX i n P Q :
   (forall Q, evalP (addP P Q) = evalP P + evalP Q) ->
   evalP (addPX addP P i n Q) = vm i ^+ Pos.to_nat n * evalP P + evalP Q.
 Proof.
-move=> IHP; elim: Q n => //= j m Ql IHQl Qr IHQr n.
+move=> IHP; elim: Q n => [c|j m Ql IHQl Qr IHQr] n/=.
+  by rewrite eval_mkPX.
 have [_|_|<-] := Pos_compareP.
 - by rewrite eval_mkPX/= IHQr addrCA.
 - by rewrite eval_mkPX/=.
@@ -255,8 +256,8 @@ Qed.
 
 Lemma evalDP P Q : evalP (addP P Q) = evalP P + evalP Q.
 Proof.
-elim: P Q => [c|i n Pl IHPl Pr IHPr] Q /=; first by rewrite evalDPC addrC.
-elim: Q => [c|j m Ql IHQl Qr IHQr]/=; first by rewrite evalDPC addrA.
+elim: P Q => [c|i n Pl IHPl Pr IHPr] Q /=; first by rewrite evalDPC.
+elim: Q => [c|j m Ql IHQl Qr IHQr]/=; first by rewrite evalDPC addrA addrAC.
 have [_|_|<-] := Pos_compareP.
 - by rewrite /= IHQr addrCA.
 - by rewrite /= IHPr addrA.
@@ -283,7 +284,8 @@ Qed.
 Lemma evalMP P Q : evalP (mulP P Q) = evalP P * evalP Q.
 Proof.
 elim: P => [c|i n Pl IHPl Pr IHPr]/=; first by rewrite evalMCP.
-by rewrite eval_mkPX IHPl IHPr mulrDl mulrA.
+rewrite evalDPX; first exact: evalDP.
+by rewrite IHPl IHPr mulrDl mulrA.
 Qed.
 
 Lemma evalXPp res P p :
@@ -336,8 +338,8 @@ Notation oneP := (@oneP C oneC).
 Notation mkXi := (@mkXi C zeroC oneC).
 Notation oppP := (@oppP C oppC).
 Notation addP := (@addP C eqbC zeroC addC).
-Notation mulP := (@mulP C eqbC zeroC oneC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC mulC).
+Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 Notation evalP := (@evalP C R CtoR vm).
 
 Lemma evalNP P : evalP (oppP P) = - evalP P.

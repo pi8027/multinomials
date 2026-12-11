@@ -47,8 +47,8 @@ Notation mkNCXi := (@NCPol.mkXi CPol zeroCP oneCP).
 Notation zeroP := (@NCPol.zeroP CPol zeroCP).
 Notation oneP := (@NCPol.oneP CPol oneCP).
 Notation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP mulCP).
-Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP mulCP).
+Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
 Notation evalP := (@NCPol.evalP CPol R evalCP ncvm).
 
 Implicit Types (P Q : Pol).
@@ -61,13 +61,17 @@ Proof. exact/NCPol.evalDP/CPol.evalDP. Qed.
 
 Lemma evalMP P Q : evalP (mulP P Q) = evalP P * evalP Q.
 Proof.
-apply/NCPol.evalMP => //; first exact: CPol.evalMP.
+apply/NCPol.evalMP => //.
+- exact: CPol.evalDP.
+- exact: CPol.evalMP.
 by move=> x p; apply: CPol.comm_evalP.
 Qed.
 
 Lemma evalXPN P n : evalP (powPN P n) = evalP P ^+ N.to_nat n.
 Proof.
-rewrite NCPol.evalXPN //=; first exact: CPol.evalMP.
+rewrite NCPol.evalXPN //=.
+- exact: CPol.evalDP.
+- exact: CPol.evalMP.
 by move=> x p; apply: CPol.comm_evalP.
 Qed.
 
@@ -122,8 +126,8 @@ Notation zeroP := (@NCPol.zeroP CPol zeroCP).
 Notation oneP := (@NCPol.oneP CPol oneCP).
 Notation oppP := (@NCPol.oppP CPol oppCP).
 Notation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP mulCP).
-Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP mulCP).
+Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
 Notation evalP := (@NCPol.evalP CPol R evalCP ncvm).
 
 Lemma evalNP P : evalP (oppP P) = - evalP P.
