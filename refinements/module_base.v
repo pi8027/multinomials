@@ -360,7 +360,7 @@ Notation eqbP := (@NCPol.eqbP C eqbC).
 Notation zeroP := (@NCPol.zeroP C zeroC).
 Notation oneP := (@NCPol.oneP C oneC).
 Notation addP := (@NCPol.addP C eqbC zeroC addC).
-Notation mulP := (@NCPol.mulP C eqbC zeroC oneC mulC).
+Notation mulP := (@NCPol.mulP C eqbC zeroC oneC addC mulC).
 Notation evalP := (@NCPol.evalP C R CtoR vmR).
 Notation normP := (@NCPol.norm_semiring C eqbC zeroC oneC addC mulC).
 
@@ -413,7 +413,7 @@ Notation zeroP := (@NCPol.zeroP C zeroC).
 Notation oneP := (@NCPol.oneP C oneC).
 Notation oppP := (@NCPol.oppP C oppC).
 Notation addP := (@NCPol.addP C eqbC zeroC addC).
-Notation mulP := (@NCPol.mulP C eqbC zeroC oneC mulC).
+Notation mulP := (@NCPol.mulP C eqbC zeroC oneC addC mulC).
 Notation evalP := (@NCPol.evalP C R CtoR vmR).
 Notation normP := (@NCPol.norm_ring C eqbC zeroC oneC oppC addC mulC).
 
@@ -484,8 +484,8 @@ Notation mkNCXi := (@NCPol.mkXi CPol zeroCP oneCP).
 Notation zeroP := (@NCPol.zeroP CPol zeroCP).
 Notation oneP := (@NCPol.oneP CPol oneCP).
 Notation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP mulCP).
-Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP mulCP).
+Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
 Notation evalP := (@NCPol.evalP CPol R evalCP ncvmR).
 Notation normP := (@Mixed.norm_semiring C eqbC zeroC oneC addC mulC).
 
@@ -552,8 +552,8 @@ Notation zeroP := (@NCPol.zeroP CPol zeroCP).
 Notation oneP := (@NCPol.oneP CPol oneCP).
 Notation oppP := (@NCPol.oppP CPol oppCP).
 Notation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP mulCP).
-Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP mulCP).
+Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
 Notation evalP := (@NCPol.evalP CPol R evalCP ncvmR).
 Notation normP := (@Mixed.norm_ring C eqbC zeroC oneC oppC addC mulC).
 

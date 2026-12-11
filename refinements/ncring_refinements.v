@@ -37,13 +37,14 @@ Notation oneP := (@oneP C oneC).
 Notation mkXi := (@mkXi C zeroC oneC).
 Notation mkPX := (@mkPX C eqbC zeroC).
 Notation oppP := (@oppP C oppC).
-Notation addPC := (@addPC C addC).
+Notation addCP := (@addCP C addC).
 Notation addPX := (@addPX C eqbC zeroC).
 Notation addP := (@addP C eqbC zeroC addC).
-Notation mulCP := (@mulCP_aux C eqbC zeroC mulC).
-Notation mulP := (@mulP C eqbC zeroC oneC mulC).
-Notation powPpos := (@powPpos C eqbC zeroC oneC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC mulC).
+Notation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
+Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
+Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Notation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
+Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 
 Implicit Types (P Q : t).
 
@@ -99,21 +100,20 @@ move=> i j P IHP Q IHQ b /and4P[-> + HP {b j Q}/IHQ->]; rewrite {}IHP//= andbT.
 by case: P HP => /=[c /opp_eq0->|j m Pl [c/= /and4P[_ _ _ /opp_eq0->]|]].
 Qed.
 
-Lemma norm_addPC b P c :
-  is_norm_rec b P -> is_normC c -> is_norm_rec b (addPC P c).
+Lemma norm_addCP b c P :
+  is_normC c -> is_norm_rec b P -> is_norm_rec b (addCP c P).
 Proof.
 elim: P b => [c'|i n P _ Q IHQ] b/=; first exact: is_normC_D.
-by move=> /and4P[-> -> ->/=]; apply: IHQ.
+by move=> + /and4P[-> -> ->/=]; apply: IHQ.
 Qed.
 
 Lemma norm_addPX b P i n Q :
   Pos.leb b i -> (forall Q, is_norm Q -> is_norm (addP P Q)) ->
-  is_norm_aux i P -> is_norm P -> is_norm_rec b Q ->
-  is_norm_rec b (addPX addP P i n Q).
+  is_norm P -> is_norm_rec b Q -> is_norm_rec b (addPX addP P i n Q).
 Proof.
-rewrite /is_norm => + IHP HPaux HP.
+rewrite /is_norm => + IHP HP.
 elim: Q b n => [c|j m Ql IHQl Qr IHQr]/= b n bi.
-  by move=> ->; rewrite bi HPaux HP.
+  by move=> Hc; apply/is_norm_recW/norm_mkPX.
 move=> /and4P[bj HQlaux HQl HQr].
 have [ltji|ltij|eqij] := Pos_compareP.
 - apply/is_norm_recW/norm_mkPX => //; apply/IHQr/HQr; lia.
@@ -129,9 +129,9 @@ Qed.
 Lemma norm_addP P Q : is_norm P -> is_norm Q -> is_norm (addP P Q).
 Proof.
 rewrite /is_norm; elim: P Q xH => [c|i n Pl IHPl Pr IHPr].
-  by move=> ? ? /[swap]; apply: norm_addPC.
+  by move=> ? ?; apply: norm_addCP.
 elim=> [c|j m Ql IHQl Qr IHQr] b/=.
-  by move=> /and4P[-> -> ->/=]; exact: norm_addPC.
+  by move=> /and4P[-> -> ->/=] /[swap]; exact: norm_addCP.
 have [ltji|ltij|{j}<-] := Pos_compareP.
 - move=> /= HP /and4P[-> -> -> ?]/=.
   by apply/IHQr => //=; case/and4P: HP => /= _ -> -> ->; lia.
@@ -143,9 +143,37 @@ case: Z_pos_subP => [{m} _|{}m _|k Hk].
 - apply/is_norm_recW/norm_mkPX/IHPr/HQr/HPr; first exact/bi.
   by apply/IHPl/is_norm_recW/norm_mkPX => //; exact: Pos_leb_1_l.
 - apply/is_norm_recW/norm_mkPX/IHPr/HQr/HPr => //.
-  apply/norm_addPX/HQl/HPl/HPlaux; first exact/Pos_leb_1_l.
+  apply/norm_addPX/HQl/HPl; first exact/Pos_leb_1_l.
   by move=> Q; exact/IHPl/HPl.
 Qed.
+
+Lemma norm_mulCP c P : is_normC c -> is_norm P -> is_norm (mulCP c P).
+Proof.
+rewrite /mulCP; case: ifP => // _; case: ifP => // _.
+rewrite /is_norm => Hc; elim: P xH => [c'|i n Pl IHPl Pr IHPr]/= b.
+  exact: is_normC_M.
+move=> /and4P[bi HPlaux HPl HPr].
+exact/is_norm_recW/norm_mkPX/IHPr/HPr/IHPl/is_normW/HPl.
+Qed.
+
+Lemma norm_mulP P Q : is_norm P -> is_norm Q -> is_norm (mulP P Q).
+Proof.
+move=> + HQ; elim: P => [c|i n Pl IHPl Pr IHPr]/=.
+  by move=> ?; apply/norm_mulCP.
+rewrite /is_norm/= => /and4P[bi HPlaux HPl HPr].
+apply/norm_addPX/IHPr/is_normW/HPr => //; last exact/IHPl/HPl.
+by move=> ? ?; apply/norm_addP; first apply/IHPl.
+Qed.
+
+Lemma norm_powPpos P Q p : is_norm P -> is_norm Q -> is_norm (powPpos P Q p).
+Proof.
+elim: p P Q => [p IHp|p IHp|] P Q HP HQ/=; last exact/norm_mulP.
+  exact/norm_mulP/HQ/IHp/HQ/IHp/HQ/HP.
+exact/IHp/HQ/IHp/HQ/HP.
+Qed.
+
+Lemma norm_powPN P n : is_norm P -> is_norm (powPN P n).
+Proof. by case: n => //= p HP; apply/norm_powPpos. Qed.
 
 End NormalForm.
 
