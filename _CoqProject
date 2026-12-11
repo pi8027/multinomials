@@ -10,6 +10,7 @@ refinements/syntax.v
 refinements/cring_base.v
 refinements/cring_refinements.v
 refinements/ncring_base.v
+refinements/ncring_refinements.v
 refinements/ring_base.v
 refinements/module_base.v
 refinements/trocq.v
