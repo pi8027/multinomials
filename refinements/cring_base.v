@@ -70,13 +70,22 @@ Proof. by move=> ?; elim=> //= i j _ -> _ ->; rewrite !Pos.eqb_refl. Qed.
 
 End Def.
 
-Lemma t_eqP (C : eqType) : Equality.axiom (@eqbP C eq_op).
+Lemma t_eqP_aux (C : Type) (eqbC : C -> C -> bool) :
+  (forall c c' : C, eqbC c c' -> c = c') ->
+  reflexive eqbC -> Equality.axiom (@eqbP C eqbC).
 Proof.
-move=> P Q; apply/(iffP idP) => [|->]; last exact/eqbPrefl.
-by apply/eqbPcorrect => ? ? /eqP->.
+move=> eqbCcorrect eqbCrefl P Q; apply/(iffP idP) => [|->]; last exact/eqbPrefl.
+by apply/eqbPcorrect.
 Qed.
 
+Lemma t_eqP (C : eqType) : Equality.axiom (@eqbP C eq_op).
+Proof. by apply t_eqP_aux=> // ? ? /eqP. Qed.
+
 HB.instance Definition _ (C : eqType) := hasDecEq.Build (t C) (@t_eqP C).
+HB.instance Definition _ (C : Type) (eqbC : C -> C -> bool)
+  (eqbCcorrect : forall c c' : C, eqbC c c' -> c = c')
+  (eqbCrefl: reflexive eqbC) :=
+  hasDecEq.Build (t C) (@t_eqP_aux C eqbC eqbCcorrect eqbCrefl).
 
 Section OpsDef.
 Context (C : Type) (eqbC : C -> C -> bool).
