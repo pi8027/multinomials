@@ -20,16 +20,31 @@ Section Trocq.
 
 Variable (I : choiceType) (vm : positive -> I) (vm_inv : I -> positive).
 Variable (C : Type) (eqbC : C -> C -> bool) (zeroC : C) (oneC : C).
+Variable (is_normC : pred C).
+Hypothesis is_normC_0 : is_normC zeroC.
+Hypothesis is_normC_1 : is_normC oneC.
+
 Hypothesis (addC mulC : C -> C -> C).
+Hypothesis is_normC_D : {in is_normC &, forall c c' : C, is_normC (addC c c')}.
+Hypothesis is_normC_M : {in is_normC &, forall c c' : C, is_normC (mulC c c')}.
+
 Variable (R : nzSemiRingType) (CtoR : C -> R).
 Variable (RtoC : R -> C).
-Hypothesis (CtoR_eqb : forall c c', (eqtype.eq_op (CtoR c) (CtoR c')) = (eqbC c c')).
 Hypothesis (CtoR_0 : CtoR zeroC = 0).
 Hypothesis (CtoR_1 : CtoR oneC = 1).
+Hypothesis is_normC_C : (forall x : R, is_normC (RtoC x)).
 Hypothesis (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Hypothesis (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Hypothesis vm_invP : cancel vm_inv vm.
-Hypothesis RtoCP : cancel RtoC CtoR.
+Hypothesis vm_invlP : cancel vm_inv vm.
+Hypothesis vm_invrP : cancel vm vm_inv.
+Hypothesis RtoCK : cancel RtoC CtoR.
+Hypothesis CtoRK : (forall c, is_normC c -> eqbC (RtoC (CtoR c)) c).
+
+Hypothesis eqbCcorrect : (forall c c' : C, eqbC c c' -> c = c').
+Let eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c'.
+Proof. by move=> c c' /eqbCcorrect ->. Qed.
+Hypothesis (eqbCcomplete : forall c, is_normC c -> forall c', is_normC c' ->
+  CtoR c = CtoR c' -> eqbC c c').
 
 (* To circumvent a Trocq limitation we need to define a constant for the types
    we want to define the refinement relation on.
@@ -47,7 +62,8 @@ Definition pol : Type := {malg R[{cmonom I}]}.
 
 Definition f : pol -> Pol := (malg_to_CPol vm_inv eqbC zeroC oneC addC mulC RtoC).
 Definition g : Pol -> pol := (CPol_to_malg vm CtoR).
-Lemma fgK : cancel f g. Proof. by apply malg_to_CPolK. Defined.
+Lemma fgK : cancel f g.
+Proof. by apply (malg_to_CPolK is_normC_0 is_normC_1). Qed.
 
 Definition splitInj : @SplitInj.type pol Pol.
 Proof.
@@ -68,12 +84,21 @@ Proof. by apply SplitInj.toParamSym; apply splitInj. Defined.
    However, we cannot directly (forall p q, p + q = q + p) into the corresponding one in Pol.
    We have proofs the addition preserves the graph of CPol_to_malg, but the relation now is phrased in terms of malg_to_CPol.
    We have this issue for every lemma X_R.
-   These lemmas can be recovered with the two axioms below.
+   These lemmas can be recovered with the two lemmas below.
 *)
 
-Definition is_norm P := is_norm eqbC zeroC P.
-Axiom gf_can : {in is_norm, cancel g f}.
-Axiom norm_im_f : forall p, is_norm (f p).
+Definition is_norm P := is_norm is_normC eqbC zeroC P.
+Lemma gf_can : {in is_norm, cancel g f}.
+move=> P PP.
+apply (CPol.eqbPcorrect eqbCcorrect).
+by apply (CPol_to_malgK is_normC_C is_normC_0 is_normC_1 is_normC_D is_normC_M).
+Qed.
+
+Lemma norm_im_f : forall p, is_norm (f p).
+Proof.
+by apply: (norm_malg_to_CPol vm_inv _ _ _ _ _ eqbCsound).
+(* apply: (norm_malg_to_CPol)=> // (*????*). *)
+Qed.
 
 
 Definition RelParamSym : Hierarchy.Param42b.Rel pol Pol.
@@ -82,7 +107,7 @@ Proof. apply: Param2b4_sym; apply RelParam. Defined.
 Trocq Use Param01_paths.
 
 Definition Rel : Pol -> pol -> Type :=
-  fun P p => CPol_R vm eqbC zeroC CtoR p P.
+  fun P p => CPol_R vm is_normC eqbC zeroC CtoR p P.
 
 Lemma RelRelP: forall p P, Rel P p -> RelParam P p.
 Proof.
@@ -181,9 +206,9 @@ Section operations.
 
   Definition zeroP : Pol := (CPol.zeroP zeroC).
   Definition zero_pol : pol := 0.
-  Definition zero_R_sym : RelParam_wSym zero_pol zeroP := zero_R vm eqbC CtoR_0.
+  Definition zero_R_sym : RelParam_wSym zero_pol zeroP := zero_R vm eqbC is_normC_0 CtoR_0.
   Trocq Use zero_R_sym.
-  Definition zero_RR : RelParam_w zeroP zero_pol := zero_R vm eqbC CtoR_0.
+  Definition zero_RR : RelParam_w zeroP zero_pol := zero_R vm eqbC is_normC_0 CtoR_0.
   Trocq Use zero_RR.
 
   Goal zeroP = zeroP.
@@ -235,7 +260,7 @@ Section operations.
                                     the Trocq fails in elaboration *)
                                    (* Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q). *)
   Proof.
-  move=> P p /(eqb_R inj_vm CtoR_eqb CtoR_0) H Q q.
+  move=> P p /(eqb_R inj_vm is_normC_0 is_normC_1 eqbCsound eqbCcomplete CtoR_0) H Q q.
   move=> /H; rewrite /eqbpol/eqbPol=> ->.
   exact: id_Param11.
   Defined.
