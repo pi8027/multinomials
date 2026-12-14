@@ -1,7 +1,7 @@
 From Trocq Require Import Trocq.
 From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
-From mathcomp Require Import ssreflect ssrbool ssrfun choice.
+From mathcomp Require Import ssreflect ssrbool ssrfun eqtype choice.
 From mathcomp Require Import rings_modules_and_algebras.
 From mathcomp Require Import monalg.
 From mathcomp Require Import cring_base cring_refinements.
@@ -39,12 +39,12 @@ Hypothesis vm_invlP : cancel vm_inv vm.
 Hypothesis vm_invrP : cancel vm vm_inv.
 Hypothesis RtoCK : cancel RtoC CtoR.
 Hypothesis CtoRK : (forall c, is_normC c -> eqbC (RtoC (CtoR c)) c).
-
 Hypothesis eqbCcorrect : (forall c c' : C, eqbC c c' -> c = c').
-Let eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c'.
-Proof. by move=> c c' /eqbCcorrect ->. Qed.
 Hypothesis (eqbCcomplete : forall c, is_normC c -> forall c', is_normC c' ->
   CtoR c = CtoR c' -> eqbC c c').
+
+Let eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c'.
+Proof. by move=> c c' /eqbCcorrect ->. Qed.
 
 (* To circumvent a Trocq limitation we need to define a constant for the types
    we want to define the refinement relation on.
@@ -88,21 +88,20 @@ Proof. by apply SplitInj.toParamSym; apply splitInj. Defined.
 *)
 
 Definition is_norm P := is_norm is_normC eqbC zeroC P.
+
 Lemma gf_can : {in is_norm, cancel g f}.
 move=> P PP.
-apply (CPol.eqbPcorrect eqbCcorrect).
-by apply (CPol_to_malgK is_normC_C is_normC_0 is_normC_1 is_normC_D is_normC_M).
+by apply/(CPol.eqbPcorrect eqbCcorrect)/CPol_to_malgK.
 Qed.
 
 Lemma norm_im_f : forall p, is_norm (f p).
 Proof.
-by apply: (norm_malg_to_CPol vm_inv _ _ _ _ _ eqbCsound).
-(* apply: (norm_malg_to_CPol)=> // (*????*). *)
+by apply/norm_malg_to_CPol/CtoR_1.
 Qed.
 
 
 Definition RelParamSym : Hierarchy.Param42b.Rel pol Pol.
-Proof. apply: Param2b4_sym; apply RelParam. Defined.
+Proof. by apply /Param2b4_sym/RelParam. Defined.
 
 Trocq Use Param01_paths.
 
@@ -129,19 +128,20 @@ Definition Map : Pol -> pol := (CPol_to_malg vm CtoR).
 Definition Rel_in_graph : forall P p, Rel P p -> Map P = p.
 Proof. by move=> P p [<-]. Defined.
 
-(* Axiom pol_uip : forall (p q : pol) (e1 e2: p = q), e1 = e2. *)
+Lemma pol_uip : forall (p q : pol) (e1 e2: p = q), e1 = e2.
+by apply eq_irrelevance.
+Qed.
 
-(* Lemma Rel_irrel : forall P p (r1 r2 : Rel P p), r1 = r2. *)
-(* Proof. *)
-(*   move=> P p. *)
-(*   rewrite /sym_rel/Rel/CPol_R -/g -/(is_norm P). *)
-(*   move=> [eq1 normP1] [eq2 normP2]. *)
-(*   rewrite (eqtype.bool_irrelevance normP1 normP2). *)
-(*   by rewrite (pol_uip eq1 eq2). *)
-(* Defined. *)
+Lemma Rel_irrel : forall P p (r1 r2 : Rel P p), r1 = r2.
+Proof.
+move=> P p.
+rewrite /sym_rel/Rel/CPol_R -/g -/(is_norm P).
+move=> [eq1 normP1] [eq2 normP2].
+rewrite (bool_irrelevance normP1 normP2).
+by rewrite (pol_uip eq1 eq2).
+Defined.
 
-(* Definition RelParam_w : Hierarchy.Param2b4.Rel Pol pol. *)
-Definition RelParam_w : Hierarchy.Param2b3.Rel Pol pol.
+Definition RelParam_w : Hierarchy.Param2b4.Rel Pol pol.
 Proof.
 - eexists.
 by econstructor; exact: Rel_in_graph.
@@ -151,15 +151,14 @@ rewrite /sym_rel; unshelve econstructor.
   apply RelRel_inv=> //.
   by rewrite -fpP norm_im_f //.
 - exact: RelRelP.
-(* - rewrite /sym_rel. *)
-(*   move=> p P r/=. *)
-(*   move: (RelRel_inv _ _)=> r2. *)
-(*   apply Rel_irrel. *)
+- rewrite /sym_rel.
+  move=> p P r/=.
+  move: (RelRel_inv _ _)=> r2.
+  apply Rel_irrel.
 Defined.
 
-(* Definition RelParam_wSym : Hierarchy.Param42b.Rel pol Pol. *)
-Definition RelParam_wSym : Hierarchy.Param32b.Rel pol Pol.
-Proof. apply: Param2b3_sym; apply RelParam_w. Defined.
+Definition RelParam_wSym : Hierarchy.Param42b.Rel pol Pol.
+Proof. apply: Param2b4_sym; apply RelParam_w. Defined.
 
 Trocq Use RelParam_w.
 Trocq Use RelParam_wSym.
@@ -250,7 +249,7 @@ Section operations.
   Abort.
 
   Definition eqbPol : Pol -> Pol -> Type := fun P Q => (CPol.eqbP eqbC P Q).
-  Definition eqbpol : pol -> pol -> Type := fun p q => (eqtype.eq_op p q).
+  Definition eqbpol : pol -> pol -> Type := fun p q => (p == q).
   Hypothesis inj_vm : injective vm.
 
   Definition eqb_R : forall P p, RelParam_w P p ->
