@@ -222,6 +222,12 @@ Qed.
 Lemma eval_Pc c : evalP (Pc c) = CtoR c.
 Proof. by []. Qed.
 
+Lemma eval0P : evalP zeroP = 0.
+Proof. by rewrite /= CtoR_0. Qed.
+
+Lemma eval1P : evalP oneP = 1.
+Proof. by rewrite /= CtoR_1. Qed.
+
 Lemma eval_mkPX i n P Q :
   evalP (mkPX i n P Q) = vm i ^+ Pos.to_nat n * evalP P + evalP Q.
 Proof.
