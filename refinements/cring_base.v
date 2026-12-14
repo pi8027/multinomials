@@ -316,6 +316,12 @@ elim: P Q s => [c|i j P IHP Q IHQ] [c'|i' j' P' Q']//= s.
 by move=> /and4P[/Pos.eqb_spec<- /Pos.eqb_spec<- /IHP<- /IHQ<-].
 Qed.
 
+Lemma eval0P s : evalP s zeroP = 0.
+Proof. by rewrite /= CtoR_0. Qed.
+
+Lemma eval1P s : evalP s oneP = 1.
+Proof. by rewrite /= CtoR_1. Qed.
+
 Lemma eval_mkPinjS i' s P : evalP s (mkPinjS i' P) = evalP (Pos.add i' s) P.
 Proof. by case: P => //= i j P Q; do ?[lia|f_equal]. Qed.
 
