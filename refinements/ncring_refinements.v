@@ -302,7 +302,7 @@ Section RefinementsNzSemiRing.
 Context (I : choiceType) (vm : positive -> I) (vm_inv : I -> positive).
 Context (C : Type) (is_normC : pred C) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : nzSemiRingType) (CtoR : C -> R) (RtoC : R -> C).
+Context (R : pzSemiRingType) (CtoR : C -> R) (RtoC : R -> C).
 
 Context (oneCneq0 : ~~ eqbC oneC zeroC).
 Context (is_normC_C : forall x, is_normC (RtoC x)).
