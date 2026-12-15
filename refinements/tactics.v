@@ -1,3 +1,4 @@
+From elpi Require Import elpi.
 From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
@@ -13,6 +14,25 @@ Local Open Scope ring_scope.
 
 Import GRing.Theory.
 
+Module VarMap.
+Section VarMap.
+
+Context (T : Type) (default : T).
+
+Inductive t : Type :=
+  | Nil : t
+  | Branch : T -> t -> t -> t.
+
+Fixpoint find (map : t) (p : positive) : T :=
+  match map, p with
+  | Nil, _ => default
+  | Branch x _ _, xH => x
+  | Branch _ map _, xO p => find map p
+  | Branch _ _ map, xI p => find map p
+  end.
+
+End VarMap.
+
 Module RingSyntax.
 Section RingSyntax.
 
@@ -21,12 +41,12 @@ Context (C : Type).
 Inductive t : Type :=
   | Zero : t
   | One : t
-  | Const : C -> t
-  | Var : positive -> t
   | Add : t -> t -> t
   | Mul : t -> t -> t
   | Opp : t -> t
-  | Pow : t -> N -> t.
+  | Pow : t -> N -> t
+  | Const : C -> t
+  | Var : positive -> t.
 
 Context (R : Type).
 Context (zeroR oneR : R) (addR mulR : R -> R -> R) (oppR : R -> R).
@@ -37,12 +57,12 @@ Fixpoint eval (e : t) {struct e} : R :=
   match e with
   | Zero => zeroR
   | One => oneR
-  | Const c => CtoR c
-  | Var j => vm j
   | Add e1 e2 => addR (eval e1) (eval e2)
   | Mul e1 e2 => mulR (eval e1) (eval e2)
   | Opp e1 => oppR (eval e1)
   | Pow e1 n => powR (eval e1) n
+  | Const c => CtoR c
+  | Var j => vm j
   end.
 
 End RingSyntax.
@@ -55,10 +75,10 @@ Context (R : Type).
 
 Inductive t : Type :=
   | Zero : t
-  | Var : positive -> t
   | Add : t -> t -> t
   | Opp : t -> t
-  | Scale : R -> t -> t.
+  | Scale : R -> t -> t
+  | Var : positive -> t.
 
 Context (U : Type).
 Context (zeroU : U) (addU : U -> U -> U) (oppU : U -> U) (scaleU : R -> U -> U).
@@ -67,10 +87,10 @@ Context (vm : positive -> U).
 Fixpoint eval (e : t) {struct e} : U :=
   match e with
   | Zero => zeroU
-  | Var j => vm j
   | Add e1 e2 => addU (eval e1) (eval e2)
   | Opp e1 => oppU (eval e1)
   | Scale x e1 => scaleU x (eval e1)
+  | Var j => vm j
   end.
 
 End ModuleSyntax.
@@ -84,12 +104,12 @@ Context (R : Type).
 Inductive t : Type :=
   | Zero : t
   | One : t
-  | Var : positive -> t
   | Add : t -> t -> t
   | Mul : t -> t -> t
   | Opp : t -> t
   | Scale : R -> t -> t
-  | Pow : t -> N -> t.
+  | Pow : t -> N -> t
+  | Var : positive -> t.
 
 Context (A : Type).
 Context (zeroA oneA : A) (addA mulA : A -> A -> A) (oppA : A -> A).
@@ -99,12 +119,12 @@ Fixpoint eval (e : t) {struct e} : A :=
   match e with
   | Zero => zeroA
   | One => oneA
-  | Var j => vm j
   | Add e1 e2 => addA (eval e1) (eval e2)
   | Mul e1 e2 => mulA (eval e1) (eval e2)
   | Opp e1 => oppA (eval e1)
   | Scale x e => scaleA x (eval e)
   | Pow e1 n => powA (eval e1) n
+  | Var j => vm j
   end.
 
 End AlgebraSyntax.
@@ -160,19 +180,19 @@ Definition eval :=
 Lemma eval_norm_aux s pe : evalP s (norm pe) = eval_aux s pe.
 Proof.
 elim: pe => //=.
-- by move=> p; rewrite eval_mkXi.
 - by move=> ? <- ? <-; rewrite evalDP.
 - by move=> ? <- ? <-; rewrite evalMP.
-by move=> ? <- ?; rewrite evalXPN.
-Qed. 
+- by move=> ? <- ?; rewrite evalXPN.
+by move=> p; rewrite eval_mkXi.
+Qed.
 
 Lemma eval_norm pe : evalP 1 (norm pe) = eval pe.
 Proof.
 rewrite eval_norm_aux; elim: pe => //=.
-- by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
 - by move=> ? -> ? ->.
 - by move=> ? -> ? ->.
-by move=> ? ->.
+- by move=> ? ->.
+by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound pel per : eqbP eqbC (norm pel) (norm per) -> eval pel = eval per.
@@ -181,8 +201,8 @@ Proof. by move/(congr_eval vm eqbCsound 1); rewrite 2!eval_norm. Qed.
 End CSemiRing.
 
 Lemma soundN (R : comPzSemiRingType) (vm : positive -> R) pel per :
-  eqbP N.eqb (norm N.eqb 0%num N.one N.add N.mul pel)
-    (norm N.eqb 0%num N.one N.add N.mul per) ->
+  eqbP N.eqb (norm N.eqb N0 N.one N.add N.mul pel)
+    (norm N.eqb N0 N.one N.add N.mul per) ->
   RingSyntax.eval 0 1 +%R  *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
     (fun n => (N.to_nat n)%:R) vm pel =
   RingSyntax.eval 0 1 +%R  *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
@@ -238,21 +258,21 @@ Definition eval :=
 Lemma eval_norm_aux s pe : evalP s (norm pe) = eval_aux s pe.
 Proof.
 elim: pe => //=.
-- by move=> p; rewrite eval_mkXi.
 - by move=> ? <- ? <-; rewrite evalDP.
 - by move=> ? <- ? <-; rewrite evalMP.
 - by move=> ? <-; rewrite evalNP.
-by move=> ? <- ?; rewrite evalXPN.
+- by move=> ? <- ?; rewrite evalXPN.
+by move=> p; rewrite eval_mkXi.
 Qed.
 
 Lemma eval_norm pe : evalP 1 (norm pe) = eval pe.
 Proof.
 rewrite eval_norm_aux; elim: pe => //=.
-- by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
 - by move=> ? -> ? ->.
 - by move=> ? -> ? ->.
 - by move=> ? ->.
-by move=> ? ->.
+- by move=> ? ->.
+by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound pel per : eqbP eqbC (norm pel) (norm per) -> eval pel = eval per.
@@ -320,11 +340,11 @@ Definition eval :=
 Lemma eval_norm pe : evalP (norm pe) = eval pe.
 Proof.
 elim: pe => //.
-- by move=> ?; rewrite eval_mkXi.
 - by move=> /= ? <- ? <-; rewrite evalDP.
 - by move=> /= ? <- ? <-; rewrite evalMP.
-by move=> /= ? <- ?; rewrite evalXPN.
-Qed. 
+- by move=> /= ? <- ?; rewrite evalXPN.
+by move=> ?; rewrite eval_mkXi.
+Qed.
 
 Lemma sound pel per : eqbP eqbC (norm pel) (norm per) -> eval pel = eval per.
 Proof. by move/(congr_eval vm eqbCsound); rewrite 2!eval_norm. Qed.
@@ -332,8 +352,8 @@ Proof. by move/(congr_eval vm eqbCsound); rewrite 2!eval_norm. Qed.
 End NCSemiRing.
 
 Lemma soundN (R : pzSemiRingType) (vm : positive -> R) pel per :
-  eqbP N.eqb (norm N.eqb 0%num N.one N.add N.mul pel)
-    (norm N.eqb 0%num N.one N.add N.mul per) ->
+  eqbP N.eqb (norm N.eqb N0 N.one N.add N.mul pel)
+    (norm N.eqb N0 N.one N.add N.mul per) ->
   RingSyntax.eval 0 1 +%R  *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
     (fun n => (N.to_nat n)%:R) vm pel =
   RingSyntax.eval 0 1 +%R  *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
@@ -384,21 +404,37 @@ Definition eval :=
 Lemma eval_norm pe : evalP (norm pe) = eval pe.
 Proof.
 elim: pe => //.
-- by move=> ?; rewrite eval_mkXi.
 - by move=> /= ? <- ? <-; rewrite evalDP.
 - by move=> /= ? <- ? <-; rewrite evalMP.
 - by move=> /= ? <-; rewrite evalNP.
-by move=> /= ? <- ?; rewrite evalXPN.
-Qed. 
+- by move=> /= ? <- ?; rewrite evalXPN.
+by move=> ?; rewrite eval_mkXi.
+Qed.
 
 Lemma sound pel per : eqbP eqbC (norm pel) (norm per) -> eval pel = eval per.
 Proof. by move/(congr_eval vm eqbCsound); rewrite 2!eval_norm. Qed.
 
 End NCRing.
 
+Lemma soundZ (R : pzRingType) (vm : positive -> R) pel per :
+  eqbP Z.eqb (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul pel)
+    (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul per) ->
+  RingSyntax.eval 0 1 +%R *%R -%R (fun x n => x ^+ N.to_nat n)
+    (fun n => (int_of_Z n)%:~R) vm pel =
+  RingSyntax.eval 0 1 +%R *%R -%R (fun x n => x ^+ N.to_nat n)
+    (fun n => (int_of_Z n)%:~R) vm per.
+Proof.
+apply: sound => //.
+- by move=> n m /Z.eqb_spec ->.
+- by move=> ?; rewrite 2!rmorphN.
+- by move=> ? ?; rewrite 2!rmorphD.
+- by move=> ? ?; rewrite 2!rmorphM.
+by move=> i c; exact/commr_int.
+Qed.
+
 End NCRing.
 
-(* Non-commutative semialgebra *)
+(* Non-commutative two-sided semialgebra *)
 Module SemiAlgebra.
 Section SemiAlgebra.
 Context (C : Type) (eqbC : C -> C -> bool).
@@ -414,12 +450,10 @@ Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 (* Commutative polynomials *)
 Notation CPol := (CPol.t C).
 Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation mkCXi := (@CPol.mkXi C zeroC oneC).
 Notation zeroCP := (@CPol.zeroP C zeroC).
 Notation oneCP := (@CPol.oneP C oneC).
 Notation addCP := (@CPol.addP C eqbC zeroC addC).
 Notation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation powCPN := (@CPol.powPN C eqbC zeroC oneC addC mulC).
 Notation evalCP := (@CPol.evalP C R CtoR vmR +%R *%R (@GRing.exp R) 1).
 
 (* Non-commutative polynomials over commutative polynomials *)
@@ -517,8 +551,6 @@ Proof.
 elim: pe => //=.
 - by rewrite NCPol.eval0P// CPol.eval0P// scale0r.
 - by rewrite NCPol.eval1P// CPol.eval1P// scale1r.
-- move=> ?.
-  by rewrite NCPol.eval_mkXi// (CPol.eval0P, CPol.eval1P)// (scale0r, scale1r).
 - by move=> ? <- ? <-; rewrite evalDP.
 - by move=> ? <- ? <-; rewrite evalMP.
 - by rewrite NCPol.eval0P// CPol.eval0P// scale0r.
@@ -537,8 +569,10 @@ elim: pe => //=.
   + by rewrite -[RHS]in_algE rmorphM.
   + by rewrite scale0r.
   by rewrite -[RHS]in_algE rmorphXn.
-by move=> ? <- ?; rewrite evalXPN.
-Qed. 
+- by move=> ? <- ?; rewrite evalXPN.
+move=> ?.
+by rewrite NCPol.eval_mkXi// (CPol.eval0P, CPol.eval1P)// (scale0r, scale1r).
+Qed.
 
 Lemma sound pel per : eqbNP (norm pel) (norm per) -> eval pel = eval per.
 Proof.
@@ -551,8 +585,8 @@ End SemiAlgebra.
 Lemma soundN (R : pzSemiRingType) (A : pzSemiAlgType R)
   (vmR : positive -> R) (vmA : positive -> A)
   (pel per : AlgebraSyntax.t (RingSyntax.t N)) :
-  NCPol.eqbP (CPol.eqbP N.eqb) (norm N.eqb 0%num N.one N.add N.mul pel)
-    (norm N.eqb 0%num N.one N.add N.mul per) ->
+  NCPol.eqbP (CPol.eqbP N.eqb) (norm N.eqb N0 N.one N.add N.mul pel)
+    (norm N.eqb N0 N.one N.add N.mul per) ->
   eval (fun n => (N.to_nat n)%:R) vmR vmA pel =
     eval (fun n => (N.to_nat n)%:R) vmR vmA per.
 Proof.
@@ -564,7 +598,7 @@ Qed.
 
 End SemiAlgebra.
 
-(* Non-commutative algebra *)
+(* Non-commutative two-sided algebra *)
 Module Algebra.
 Section Algebra.
 Context (C : Type) (eqbC : C -> C -> bool).
@@ -581,13 +615,11 @@ Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 (* Commutative polynomials *)
 Notation CPol := (CPol.t C).
 Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation mkCXi := (@CPol.mkXi C zeroC oneC).
 Notation zeroCP := (@CPol.zeroP C zeroC).
 Notation oneCP := (@CPol.oneP C oneC).
 Notation oppCP := (@CPol.oppP C oppC).
 Notation addCP := (@CPol.addP C eqbC zeroC addC).
 Notation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation powCPN := (@CPol.powPN C eqbC zeroC oneC addC mulC).
 Notation evalCP := (@CPol.evalP C R CtoR vmR +%R *%R (@GRing.exp R) 1).
 
 (* Non-commutative polynomials over commutative polynomials *)
@@ -622,8 +654,6 @@ Proof.
 elim: pe => //=.
 - by rewrite NCPol.eval0P// CPol.eval0P// scale0r.
 - by rewrite NCPol.eval1P// CPol.eval1P// scale1r.
-- move=> ?.
-  by rewrite NCPol.eval_mkXi// (CPol.eval0P, CPol.eval1P)// (scale0r, scale1r).
 - by move=> ? <- ? <-; rewrite SemiAlgebra.evalDP.
 - by move=> ? <- ? <-; rewrite SemiAlgebra.evalMP.
 - by move=> ? <-; rewrite NCPol.evalNP// => ?; rewrite CPol.evalNP// scaleNr.
@@ -643,8 +673,10 @@ elim: pe => //=.
   + by rewrite -[RHS]in_algE rmorphM.
   + by rewrite scale0r.
   by rewrite -[RHS]in_algE rmorphXn.
-by move=> ? <- ?; rewrite SemiAlgebra.evalXPN.
-Qed. 
+- by move=> ? <- ?; rewrite SemiAlgebra.evalXPN.
+move=> ?.
+by rewrite NCPol.eval_mkXi// (CPol.eval0P, CPol.eval1P)// (scale0r, scale1r).
+Qed.
 
 Lemma sound pel per : eqbNP (norm pel) (norm per) -> eval pel = eval per.
 Proof.
@@ -670,3 +702,250 @@ by move=> ? ?; rewrite 2!rmorphM.
 Qed.
 
 End Algebra.
+
+(* TODOs *)
+(* Semimodule over commutative semiring *)
+(* Semimodule over non-commutative semiring *)
+(* Module over commutative ring *)
+(* Module over non-commutative ring *)
+
+Module Import Internal.
+
+Ltac ring_reflection Lem R VM LHS RHS :=
+  exact (Lem R (@VarMap.find R 0%R VM) LHS RHS ltac:(vm_compute; reflexivity)).
+
+End Internal.
+
+Elpi Tactic ring.
+Elpi Accumulate lp:{{
+
+func ground-nat term ->.
+ground-nat {{ O }} :- !.
+ground-nat {{ S lp:In }} :- !, ground-nat In.
+
+func ground-int term ->.
+ground-int {{ Posz lp:In }} :- !, ground-nat In.
+ground-int {{ Negz lp:In }} :- !, ground-nat In.
+
+func int->positive int -> term.
+int->positive 1 {{ lib:num.pos.xH }} :- !.
+int->positive N {{ lib:num.pos.xO lp:T }} :-
+  0 is N mod 2, !, int->positive { calc (N div 2) } T.
+int->positive N {{ lib:num.pos.xI lp:T }} :-
+  1 is N mod 2, !, int->positive { calc (N div 2) } T.
+
+pred coq.ltac.call-with-error
+  i:string, i:list argument, i:string, i:goal, o:list sealed-goal.
+coq.ltac.call-with-error Tac Args _ G GS :- coq.ltac.call Tac Args G GS.
+coq.ltac.call-with-error _ _ Err _ _ :- coq.ltac.fail 0 Err.
+
+namespace varmap {
+
+pred mem o:list term, o:term, o:int.
+mem [X|_] X 0 :- !.
+mem [Y|_] X 0 :- Y = app [H|_], X = app [H|_], coq.unify-eq X Y ok, !.
+mem [_|XS] X M :- !, mem XS X N, M is N + 1.
+
+pred close o:list term.
+close [] :- !.
+close [_|XS] :- close XS.
+
+func halve list term -> list term, list term.
+halve [] [] [] :- !.
+halve [X] [X] [] :- !.
+halve [X, Y|XS] [X|Left] [Y|Right] :- !, halve XS Left Right.
+
+func list->vm term, list term -> term.
+list->vm T [] {{ @VarMap.Nil lp:T }}.
+list->vm T [X|XS] {{ @VarMap.Branch lp:T lp:X lp:Left' lp:Right' }} :- !,
+  halve XS Left Right, !,
+  list->vm T Left Left', !,
+  list->vm T Right Right'.
+
+}
+
+% Succeeds if the carrier only has a "semi" structure
+pred flag.semi.
+
+% Semirings and rings
+namespace ring {
+
+% The predicates for storing structure instances
+
+% baseAddMagmaType: add
+pred baseaddmagma -> term.
+% baseAddUMagmaType: zero, natmul
+pred baseaddumagma -> term.
+% baseZmodType: opp
+pred basezmodule -> term.
+% zmodType: intmul
+pred zmodule -> term.
+% pzSemiRingType: one, mul, exp
+pred semiring -> term.
+% pzRingType
+pred ring -> term.
+
+pred build.zero -> term.
+pred build.one -> term.
+pred build.add term, term -> term.
+pred build.mul term, term -> term.
+pred build.opp term -> term.
+pred build.pow term, term -> term.
+pred build.N-constant term -> term.
+pred build.Z-constant term -> term.
+pred build.variable term -> term.
+
+% The reification procedure
+pred quote term -> term, list term.
+quote {{ @GRing.zero lp:R }} Out _ :-
+  coq.unify-eq R { baseaddumagma } ok, !,
+  build.zero Out.
+quote {{ @GRing.one lp:R }} Out _ :-
+  coq.unify-eq R { semiring } ok, !,
+  build.one Out.
+quote {{ @GRing.add lp:R lp:In1 lp:In2 }} Out VM :-
+  coq.unify-eq R { baseaddmagma } ok, !,
+  quote In1 Out1 VM,
+  quote In2 Out2 VM,
+  build.add Out1 Out2 Out.
+quote {{ @GRing.mul lp:R lp:In1 lp:In2 }} Out VM :-
+  coq.unify-eq R { semiring } ok, !,
+  quote In1 Out1 VM,
+  quote In2 Out2 VM,
+  build.mul Out1 Out2 Out.
+quote {{ @GRing.opp lp:R lp:In1 }} Out VM :-
+  coq.unify-eq R { basezmodule } ok, !,
+  quote In1 Out1 VM,
+  build.opp Out1 Out.
+quote {{ @GRing.exp lp:R lp:In1 lp:In2 }} Out VM :-
+  coq.unify-eq R { semiring } ok,
+  ground-nat In2, !,
+  quote In1 Out1 VM,
+  coq.reduction.vm.norm {{ N.of_nat lp:In2 }} {{ N }} Out2,
+  build.pow Out1 Out2 Out.
+quote {{ @GRing.natmul lp:R1 (@GRing.one lp:R2) lp:In1 }} Out _ :-
+  flag.semi,
+  coq.unify-eq R1 { baseaddumagma } ok,
+  coq.unify-eq R2 { semiring } ok, !,
+  coq.reduction.vm.norm {{ N.of_nat lp:In1 }} {{ N }} Out1,
+  build.N-constant Out1 Out.
+quote {{ @intmul lp:R1 (@GRing.one lp:R2) lp:In1 }} Out _ :-
+  not flag.semi,
+  coq.unify-eq R1 { zmodule } ok,
+  coq.unify-eq R2 { semiring } ok, !,
+  coq.reduction.vm.norm {{ Z_of_int lp:In1 }} {{ Z }} Out1,
+  build.Z-constant Out1 Out.
+quote In Out VM :-
+  varmap.mem VM In N, !,
+  build.variable { int->positive {calc (N + 1)} } Out.
+
+pred solve term, term, term, goal -> list sealed-goal.
+% rings
+solve Ty LHS RHS G SubGL :-
+  coq.unify-eq Ty {{ GRing.PzRing.sort lp:Ring }} ok,
+  coq.unify-eq Ty {{ GRing.PzSemiRing.sort lp:SemiRing }} ok,
+  coq.unify-eq Ty {{ Algebra.Zmodule.sort lp:Zmodule }} ok,
+  coq.unify-eq Ty {{ GRing.BaseZmodule.sort lp:BaseZmodule }} ok,
+  coq.unify-eq Ty {{ GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
+  coq.unify-eq Ty {{ GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
+  Env = [
+      (flag.semi :- fail),
+      (ring Ring :- !),
+      (semiring SemiRing :- !),
+      (zmodule Zmodule :- !),
+      (basezmodule BaseZmodule :- !),
+      (baseaddumagma BaseAddUMagma :- !),
+      (baseaddmagma BaseAddMagma :- !),
+      (build.zero {{ @RingSyntax.Zero Z }} :- !),
+      (build.one {{ @RingSyntax.One Z }} :- !),
+      (pi In1 In2\
+         build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
+      (pi In\ build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
+      (pi In1 In2\
+         build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
+      (pi In\ build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
+      (pi In\ build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)], !,
+  (Env => quote LHS OutLHS VM), !,
+  (Env => quote RHS OutRHS VM), !,
+  varmap.close VM,
+  varmap.list->vm Ty VM VM',
+  if (coq.unify-eq Ty {{ GRing.ComPzRing.sort lp:ComRing }} ok)
+       (coq.ltac.call-with-error "ring_reflection"
+          [trm {{@CRing.soundZ }}, trm ComRing, trm VM', trm OutLHS, trm OutRHS]
+          "Not a valid commutative ring equation" G SubGL)
+       (coq.ltac.call-with-error "ring_reflection"
+          [trm {{@NCRing.soundZ }}, trm Ring, trm VM', trm OutLHS, trm OutRHS]
+          "Not a valid non-commutative ring equation" G SubGL).
+% semirings
+solve Ty LHS RHS G SubGL :-
+  coq.unify-eq Ty {{ GRing.PzSemiRing.sort lp:SemiRing }} ok,
+  coq.unify-eq Ty {{ GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
+  coq.unify-eq Ty {{ GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
+  Env = [
+      (flag.semi :- !),
+      (ring _ :- !, fail),
+      (semiring SemiRing :- !),
+      (zmodule _ :- !, fail),
+      (basezmodule _ :- !, fail),
+      (baseaddumagma BaseAddUMagma :- !),
+      (baseaddmagma BaseAddMagma :- !),
+      (build.zero {{ @RingSyntax.Zero N }} :- !),
+      (build.one {{ @RingSyntax.One N }} :- !),
+      (pi In1 In2\
+         build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
+      (pi In\ build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
+      (pi In\ build.variable In {{ @RingSyntax.Var N lp:In }} :- !)], !,
+  (Env => quote LHS OutLHS VM), !,
+  (Env => quote RHS OutRHS VM), !,
+  varmap.close VM,
+  varmap.list->vm Ty VM VM',
+  if (coq.unify-eq Ty {{ GRing.ComPzSemiRing.sort lp:ComSemiRing }} ok)
+       (coq.ltac.call-with-error "ring_reflection"
+          [trm {{@CSemiRing.soundN }}, trm ComSemiRing, trm VM',
+            trm OutLHS, trm OutRHS]
+          "Not a valid commutative semiring equation" G SubGL)
+       (coq.ltac.call-with-error "ring_reflection"
+          [trm {{@NCSemiRing.soundN }}, trm SemiRing, trm VM',
+            trm OutLHS, trm OutRHS]
+          "Not a valid non-commutative semiring equation" G SubGL).
+
+}
+
+solve (goal _ _ P _ _ as G) SubGL :-
+  std.assert-ok!
+    (coq.unify-eq P {{ @eq lp:Ty lp:LHS lp:RHS }})
+    "The goal is not an equation",
+  ring.solve Ty LHS RHS G SubGL.
+
+}}.
+
+Goal forall (R : pzSemiRingType) (x : R), (x + 1) ^+ 2 = x ^+ 2 + x * 2 + 1.
+Proof.
+move=> R x.
+by elpi ring.
+Qed.
+
+Goal forall (R : comPzSemiRingType) (x y : R),
+    (x + y) * (x + y) = x ^+ 2 + y ^+ 2 + x * y * 2.
+Proof.
+move=> R x y.
+by elpi ring.
+Qed.
+
+Goal forall (R : pzRingType) (x : R), (x + 1) * (x - 1) = x ^+ 2 - 1.
+Proof.
+move=> R x.
+by elpi ring.
+Qed.
+
+Goal forall (R : comPzRingType) (x y : R), (x + y) * (x - y) = x ^+ 2 - y ^+ 2.
+Proof.
+move=> R x y.
+by elpi ring.
+Qed.
