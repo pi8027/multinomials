@@ -177,4 +177,259 @@ Proof. by case: n => //= p HP; apply/norm_powPpos. Qed.
 
 End NormalForm.
 
+(* Refinements *)
+Section RefinementsSemiRing.
+Context (I : choiceType) (vm : positive -> I).
+Context (C : Type) (is_normC : pred C) (eqbC : C -> C -> bool).
+Context (zeroC oneC : C) (addC mulC : C -> C -> C).
+Context (R : pzSemiRingType) (CtoR : C -> R).
+
+Context (vm_inj : injective vm).
+
+(* Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)). *)
+Context (oneCneq0 : ~~ eqbC oneC zeroC).
+Context (is_normC_0 : is_normC zeroC).
+Context (is_normC_1 : is_normC oneC).
+Context (is_normC_D : {in is_normC &, forall c c', is_normC (addC c c')}).
+Context (is_normC_M : {in is_normC &, forall c c', is_normC (mulC c c')}).
+
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCcomplete : forall c, is_normC c -> forall c', is_normC c' ->
+  CtoR c = CtoR c' -> eqbC c c').
+
+Context (CtoR_0 : CtoR zeroC = 0).
+Context (CtoR_1 : CtoR oneC = 1).
+Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
+Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
+
+Notation eqbP := (@eqbP C eqbC).
+Notation zeroP := (@zeroP C zeroC).
+Notation oneP := (@oneP C oneC).
+Notation addP := (@addP C eqbC zeroC addC).
+Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Notation is_norm_aux := (@is_norm_aux C eqbC zeroC).
+Notation is_norm := (@is_norm C is_normC eqbC zeroC).
+
+Lemma eqbCP : forall c, is_normC c -> forall c', is_normC c' ->
+  (CtoR c == CtoR c') = eqbC c c'.
+Proof. by move=> c ? c' ?; apply/eqP/idP => [/eqbCcomplete->|/eqbCsound]. Qed.
+
+(* The specification function *)
+Definition CPol_to_malg : t C -> {malg R[fmonom I]} :=
+  evalP (malgC \o CtoR) (fun i => << fmu (vm i) >>).
+
+Definition CPol_R (p : {malg R[fmonom I]}) (P : t C) : Type :=
+  (CPol_to_malg P = p) * is_norm P.
+
+Let eqbPsym : {in is_norm &, symmetric eqbP}.
+Proof.
+Admitted.
+
+Lemma eqb_R :
+  forall p P, CPol_R p P -> forall p' P', CPol_R p' P' ->
+  (p == p') = (eqbP P P').
+Proof.
+Admitted.
+
+Lemma const_R c : is_normC c -> CPol_R (CtoR c)%:MP (Pc c).
+Proof. by []. Qed.
+
+Lemma zero_R : CPol_R 0 zeroP.
+Proof. by split; rewrite // /CPol_to_malg/= CtoR_0 rmorph0. Qed.
+
+Lemma one_R : CPol_R 1 oneP.
+Proof. by split; rewrite // /CPol_to_malg/= CtoR_1 rmorph1. Qed.
+
+Lemma CPol_to_malg_D : {morph CPol_to_malg : p q / addP p q >-> p + q}.
+Proof.
+apply/evalDP => /=[? ? /eqbCsound->//||? ?]/=.
+  by rewrite CtoR_0 rmorph0.
+by rewrite CtoR_D rmorphD.
+Qed.
+
+Lemma add_R : forall p P, CPol_R p P -> forall q Q, CPol_R q Q ->
+  CPol_R (p + q) (addP P Q).
+Proof.
+move=> _ P [<- normP] _ Q [<- normQ]; apply/pair/norm_addP => //.
+- exact/CPol_to_malg_D.
+- by apply oneCneq0.
+- by apply is_normC_1.
+Qed.
+
+Lemma CPol_to_malg_M : {morph CPol_to_malg : p q / mulP p q >-> p * q}.
+Proof.
+apply/evalMP => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
+- by rewrite CtoR_0 rmorph0.
+- by rewrite CtoR_1 rmorph1.
+- by rewrite CtoR_D rmorphD.
+- by rewrite CtoR_M rmorphM.
+rewrite /GRing.comm [LHS]fgmulgU [RHS]fgmulUg.
+apply/eq_bigr => /= j _; rewrite mul1m mulm1.
+by rewrite mcoeffU commr_nat.
+Qed.
+
+Lemma mul_R : forall p P, CPol_R p P -> forall q Q, CPol_R q Q ->
+  CPol_R (p * q) (mulP P Q).
+Proof.
+move=> _ P [<- normP] _ Q [<- normQ]; apply/pair/norm_mulP => //.
+exact/CPol_to_malg_M.
+Qed.
+
+Lemma CPol_to_malg_Xn P n :
+  CPol_to_malg (powPN P n) = CPol_to_malg P ^+ N.to_nat n.
+Proof.
+apply/evalXPN => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
+- by rewrite CtoR_0 rmorph0.
+- by rewrite CtoR_1 rmorph1.
+- by rewrite CtoR_D rmorphD.
+- by rewrite CtoR_M rmorphM.
+rewrite /GRing.comm [LHS]fgmulgU [RHS]fgmulUg.
+apply/eq_bigr => /= j _; rewrite mul1m mulm1.
+by rewrite mcoeffU commr_nat.
+Qed.
+
+Lemma powN_R : forall p P, CPol_R p P -> forall n n', N.to_nat n' = n ->
+  CPol_R (p ^+ n) (powPN P n').
+Proof.
+move=> _ P [<- normP] _ n <-; apply/pair/norm_powPN => //.
+exact/CPol_to_malg_Xn.
+Qed.
+
+End RefinementsSemiRing.
+
+Section RefinementsNzSemiRing.
+Context (I : choiceType) (vm : positive -> I) (vm_inv : I -> positive).
+Context (C : Type) (is_normC : pred C) (eqbC : C -> C -> bool).
+Context (zeroC oneC : C) (addC mulC : C -> C -> C).
+Context (R : nzSemiRingType) (CtoR : C -> R) (RtoC : R -> C).
+
+Context (oneCneq0 : ~~ eqbC oneC zeroC).
+Context (is_normC_C : forall x, is_normC (RtoC x)).
+Context (is_normC_0 : is_normC zeroC).
+Context (is_normC_1 : is_normC oneC).
+Context (is_normC_D : {in is_normC &, forall c c', is_normC (addC c c')}).
+Context (is_normC_M : {in is_normC &, forall c c', is_normC (mulC c c')}).
+
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCcomplete : forall c, is_normC c -> forall c', is_normC c' ->
+  CtoR c = CtoR c' -> eqbC c c').
+
+Context (CtoR_0 : CtoR zeroC = 0).
+Context (CtoR_1 : CtoR oneC = 1).
+Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
+Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
+
+Notation eqbP := (@eqbP C eqbC).
+Notation mkXi := (@mkXi C zeroC oneC).
+Notation zeroP := (@zeroP C zeroC).
+Notation oneP := (@oneP C oneC).
+Notation addP := (@addP C eqbC zeroC addC).
+Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Notation is_norm := (@is_norm C is_normC eqbC zeroC).
+
+Notation CPol_to_malg := (@CPol_to_malg I vm C R CtoR).
+Notation CPol_R := (@CPol_R I vm C is_normC eqbC zeroC R CtoR).
+
+Let eqbCP := eqbCP eqbCsound eqbCcomplete.
+
+Let eqb_R (vm_inj : injective vm) :=
+  eqb_R vm_inj oneCneq0 is_normC_0 is_normC_1 is_normC_D is_normC_M eqbCsound eqbCcomplete CtoR_0.
+Let zero_R := zero_R vm eqbC is_normC_0 CtoR_0.
+Let one_R := one_R vm eqbC zeroC is_normC_1 CtoR_1.
+Let CPol_to_malg_D := CPol_to_malg_D vm eqbCsound CtoR_0 CtoR_D.
+Let CPol_to_malg_M := CPol_to_malg_M vm eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M.
+Let CPol_to_malg_Xn := CPol_to_malg_Xn vm eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M.
+
+(* Here we need to assume the coefficient semiring C/R to be non-trivial.     *)
+(* We might be able to remove this assumption by redefining [mkXi] (using     *)
+(* [mkPinjX]), but we probably don't want C/R to be a trivial ring anyway.    *)
+Lemma var_R i : CPol_R << fmu (vm i) >> (mkXi i).
+Proof.
+split; last first.
+  by apply/is_normW/norm_mkXi=> //.
+by rewrite [LHS]eval_mkXi /= ?CtoR_0 ?CtoR_1 ?rmorph0//.
+Qed.
+
+Let monom_to_CPol (m : fmonom I) : t C :=
+  foldr (fun i => mulP (mkXi (vm_inv i)))
+    oneP (fmonom_val m).
+
+Definition malg_to_CPol (p : {malg R[fmonom I]}) : t C :=
+  foldr (fun m => addP (mulP (Pc (RtoC p@_m)) (monom_to_CPol m)))
+    zeroP (msupp p).
+
+Lemma norm_fmonom_to_CPol (p : fmonom I) : is_norm (monom_to_CPol p).
+Proof.
+rewrite /monom_to_CPol.
+elim: (p : seq _) => // i supp IHsupp.
+by apply/norm_mulP => //; apply/is_normW/norm_mkXi => //.
+Qed.
+
+Lemma norm_malg_to_CPol p : is_norm (malg_to_CPol p).
+Proof.
+rewrite /malg_to_CPol; elim: (msupp p : seq _) => //= m supp IHsupp.
+apply (norm_addP oneCneq0)=> //.
+by apply /norm_mulCP/norm_fmonom_to_CPol=> //.
+Qed.
+
+Lemma malg_to_CPolK :
+  cancel vm_inv vm -> cancel RtoC CtoR -> cancel malg_to_CPol CPol_to_malg.
+Proof.
+move=> vm_invK RtoCK p.
+suff monom_to_CPolK m : CPol_to_malg (monom_to_CPol m) = << m >>.
+  rewrite [RHS]monalgE /malg_to_CPol.
+  elim: (msupp p : seq _) => [|m supp IHsupp].
+    by rewrite /= -zero_R big_nil.
+  rewrite CPol_to_malg_D CPol_to_malg_M/= IHsupp big_cons; congr +%R.
+  by rewrite monom_to_CPolK /CPol_to_malg/= RtoCK [LHS]fgmulUU mulr1 mul1m.
+admit.
+Admitted.
+
+Lemma CPol_to_malgK :
+  cancel vm_inv vm -> cancel RtoC CtoR ->
+  cancel vm vm_inv -> (forall c, is_normC c -> eqbC (RtoC (CtoR c)) c) ->
+  forall P, is_norm P -> eqbP (malg_to_CPol (CPol_to_malg P)) P.
+Proof.
+move=> vm_invK RtoCK vmK CtoRK P HP.
+have vm_inj := can_inj vmK.
+suff Hl : CPol_R (CPol_to_malg P) (malg_to_CPol (CPol_to_malg P)).
+  by rewrite -(eqb_R vm_inj CtoR_1 CtoR_D CtoR_M Hl (erefl, HP)).
+by split; [rewrite malg_to_CPolK | exact: norm_malg_to_CPol].
+Qed.
+
+End RefinementsNzSemiRing.
+
+Section RefinementsRing.
+Context (I : choiceType) (vm : positive -> I).
+Context (C : Type) (is_normC : pred C) (eqbC : C -> C -> bool).
+Context (zeroC : C) (oppC : C -> C).
+Context (R : pzRingType) (CtoR : C -> R).
+
+Context (is_normC_0 : is_normC zeroC).
+Context (is_normC_N : {in is_normC, forall c, is_normC (oppC c)}).
+
+Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
+Context (eqbCcomplete : forall c, is_normC c -> forall c', is_normC c' ->
+  CtoR c = CtoR c' -> eqbC c c').
+
+Context (CtoR_0 : CtoR zeroC = 0).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
+
+Notation oppP := (@oppP C oppC).
+
+Notation CPol_R := (@CPol_R I vm C is_normC eqbC zeroC R CtoR).
+
+Let eqbCP := eqbCP eqbCsound eqbCcomplete.
+
+Lemma opp_R : forall p P, CPol_R p P -> CPol_R (- p) (oppP P).
+Proof.
+move=> _ P [<- normP]; apply/pair/norm_oppP => //; last first.
+  by move=> c Hc; rewrite -!eqbCP//= ?is_normC_N// CtoR_0 CtoR_N oppr_eq0.
+by apply/evalNP => ?; rewrite /= CtoR_N rmorphN.
+Qed.
+
+End RefinementsRing.
+
 End NCPol.
