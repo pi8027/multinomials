@@ -1889,4 +1889,11 @@ Proof. exact: mulm_eq1. Qed.
 Lemma fm1_eq1 i : (U_(i) == 1)%M = false.
 Proof. by rewrite -fdeg_eq0 fdegU. Qed.
 
+Lemma fmonomE m : m = (\prod_(i <- m) fmu i)%M.
+Proof.
+apply/val_inj => /=; elim: (m : seq _) => [|x xs IHxs].
+  by rewrite big_nil fm1.
+by rewrite big_cons fmM fmU -IHxs.
+Qed.
+
 End FmonomTheory.

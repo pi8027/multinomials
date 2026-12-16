@@ -224,7 +224,14 @@ Definition CPol_R (p : {malg R[fmonom I]}) (P : t C) : Type :=
 
 Let eqbPsym : {in is_norm &, symmetric eqbP}.
 Proof.
-Admitted.
+move=> P Q; rewrite 2!unfold_in -2!/(is_norm_rec _ _ _).
+elim: P Q xH => [c|i n Pl IHPl Pr IHPr] [c'|i' n' Ql Qr]//=.
+  by move=> _ ? ?; rewrite -!eqbCP.
+move=> b /and4P[_ _ HPl HPr] /and4P[_ _ HQl HQr].
+rewrite (Pos.eqb_sym i) (Pos.eqb_sym n).
+case: Pos.eqb_spec HPr HQr => //= {i'}-> HPr HQr.
+by rewrite (IHPl _ xH)// (IHPr _ (Pos.succ i)).
+Qed.
 
 Lemma eqb_R :
   forall p P, CPol_R p P -> forall p' P', CPol_R p' P' ->
@@ -384,8 +391,12 @@ suff monom_to_CPolK m : CPol_to_malg (monom_to_CPol m) = << m >>.
     by rewrite /= -zero_R big_nil.
   rewrite CPol_to_malg_D CPol_to_malg_M/= IHsupp big_cons; congr +%R.
   by rewrite monom_to_CPolK /CPol_to_malg/= RtoCK [LHS]fgmulUU mulr1 mul1m.
-admit.
-Admitted.
+rewrite /monom_to_CPol [m in RHS]fmonomE.
+elim: (m : seq _) => [|i {}m IHm].
+  by rewrite /= big_nil CtoR_1.
+rewrite CPol_to_malg_M IHm /= expr1 vm_invK CtoR_1 CtoR_0 mulr1 rmorph0 addr0.
+by rewrite big_cons [LHS]fgmulUU mul1r.
+Qed.
 
 Lemma CPol_to_malgK :
   cancel vm_inv vm -> cancel RtoC CtoR ->
