@@ -60,10 +60,10 @@ Definition Pol := (CPol.t C).
     *)
 Definition pol : Type := {malg R[{cmonom I}]}.
 
-Definition f : pol -> Pol := (malg_to_CPol vm_inv eqbC zeroC oneC addC mulC RtoC).
-Definition g : Pol -> pol := (CPol_to_malg vm CtoR).
+Definition f : pol -> Pol := (implem vm_inv eqbC zeroC oneC addC mulC RtoC).
+Definition g : Pol -> pol := (spec vm CtoR).
 Lemma fgK : cancel f g.
-Proof. by apply (malg_to_CPolK is_normC_0 is_normC_1). Qed.
+Proof. by apply (implemK is_normC_0 is_normC_1). Qed.
 
 Definition splitInj : @SplitInj.type pol Pol.
 Proof.
@@ -91,12 +91,12 @@ Definition is_norm P := is_norm is_normC eqbC zeroC P.
 
 Lemma gf_can : {in is_norm, cancel g f}.
 move=> P PP.
-by apply/(CPol.eqbPcorrect eqbCcorrect)/CPol_to_malgK.
+by apply/(CPol.eqbPcorrect eqbCcorrect)/specK.
 Qed.
 
 Lemma norm_im_f : forall p, is_norm (f p).
 Proof.
-by apply/norm_malg_to_CPol/CtoR_1.
+by apply/norm_implem/CtoR_1.
 Qed.
 
 
@@ -106,24 +106,24 @@ Proof. by apply /Param2b4_sym/RelParam. Defined.
 Trocq Use Param01_paths.
 
 Definition Rel : Pol -> pol -> Type :=
-  fun P p => CPol_R vm is_normC eqbC zeroC CtoR p P.
+  fun P p => t_R vm is_normC eqbC zeroC CtoR p P.
 
 Lemma RelRelP: forall p P, Rel P p -> RelParam P p.
 Proof.
-rewrite /sym_rel/Rel/CPol_R -/g.
+rewrite /sym_rel/Rel/t_R -/g.
 rewrite /Hierarchy.rel/=/sym_rel/graph.
 by move=> p P [<- normP]; rewrite gf_can.
 Defined.
 
 Lemma RelRel_inv : forall p P, is_norm P -> RelParam P p -> Rel P p.
 Proof.
-rewrite /sym_rel/Rel/CPol_R -/g.
+rewrite /sym_rel/Rel/t_R -/g.
 rewrite /Hierarchy.rel/=/sym_rel/graph.
 move=> p P normP fpP.
 by split; rewrite // -fpP fgK.
 Defined.
 
-Definition Map : Pol -> pol := (CPol_to_malg vm CtoR).
+Definition Map : Pol -> pol := (spec vm CtoR).
 
 Definition Rel_in_graph : forall P p, Rel P p -> Map P = p.
 Proof. by move=> P p [<-]. Defined.
@@ -135,7 +135,7 @@ Qed.
 Lemma Rel_irrel : forall P p (r1 r2 : Rel P p), r1 = r2.
 Proof.
 move=> P p.
-rewrite /sym_rel/Rel/CPol_R -/g -/(is_norm P).
+rewrite /sym_rel/Rel/t_R -/g -/(is_norm P).
 move=> [eq1 normP1] [eq2 normP2].
 rewrite (bool_irrelevance normP1 normP2).
 by rewrite (pol_uip eq1 eq2).

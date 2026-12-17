@@ -22,7 +22,6 @@ Variable (I : choiceType) (vm : positive -> I) (vm_inv : I -> positive).
 Variable (C : Type) (eqbC : C -> C -> bool) (zeroC : C) (oneC : C).
 Variable (is_normC : pred C).
 
-Context (oneCneq0 : ~~ eqbC oneC zeroC).
 Hypothesis is_normC_0 : is_normC zeroC.
 Hypothesis is_normC_1 : is_normC oneC.
 
@@ -30,7 +29,7 @@ Hypothesis (addC mulC : C -> C -> C).
 Hypothesis is_normC_D : {in is_normC &, forall c c' : C, is_normC (addC c c')}.
 Hypothesis is_normC_M : {in is_normC &, forall c c' : C, is_normC (mulC c c')}.
 
-Variable (R : pzSemiRingType) (CtoR : C -> R).
+Variable (R : nzSemiRingType) (CtoR : C -> R).
 Variable (RtoC : R -> C).
 Hypothesis (CtoR_0 : CtoR zeroC = 0).
 Hypothesis (CtoR_1 : CtoR oneC = 1).
@@ -73,18 +72,18 @@ Record Pol' := mkPol {
     *)
 Definition pol : Type := {malg R[{fmonom I}]}.
 
-Definition f : pol -> Pol := (malg_to_CPol vm_inv eqbC zeroC oneC addC mulC RtoC).
+Definition f : pol -> Pol := (implem vm_inv eqbC zeroC oneC addC mulC RtoC).
 
 Lemma norm_im_f : forall p, is_norm (f p).
-Proof. by apply/norm_malg_to_CPol. Qed.
+Proof. exact/norm_implem/CtoR_1. Qed.
 
 Definition f' : pol -> Pol' := fun p=> mkPol (norm_im_f p).
 
-Definition g : Pol -> pol := (CPol_to_malg vm CtoR).
+Definition g : Pol -> pol := (spec vm CtoR).
 Definition g' : Pol' -> pol := g \o P.
 
 Lemma fgK : cancel f g.
-Proof. by apply (malg_to_CPolK oneCneq0 is_normC_C is_normC_0 is_normC_1). Qed.
+Proof. exact: implemK. Qed.
 
 Lemma f'g'K : cancel f' g'.
 Proof. exact: fgK. Qed.
@@ -98,7 +97,7 @@ Qed.
 
 Lemma gf_can : {in is_norm, cancel g f}.
 Proof.
-by move=> ? ?; apply/(NCPol.eqbPcorrect eqbCcorrect)/CPol_to_malgK.
+by move=> ? ?; apply/(NCPol.eqbPcorrect eqbCcorrect)/specK.
 Qed.
 
 Lemma g'f'_can : cancel g' f'.
@@ -143,11 +142,11 @@ Proof. by apply /Param44_sym/RelParam. Defined.
 Trocq Use Param01_paths.
 
 Definition Rel : Pol' -> pol -> Type :=
-  fun P p => CPol_R vm is_normC eqbC zeroC CtoR p P.
+  fun P p => t_R vm is_normC eqbC zeroC CtoR p P.
 
 Lemma RelRelP: forall p P, Rel P p -> RelParam P p.
 Proof.
-rewrite /sym_rel/Rel/CPol_R -/g.
+rewrite /sym_rel/Rel/t_R -/g.
 rewrite /Hierarchy.rel/=/sym_rel/graph.
 by move=> p P [<- normP]; rewrite g'f'_can.
 Defined.
@@ -155,20 +154,20 @@ Defined.
 Lemma RelRel_inv : forall p P,  RelParam P p -> Rel P p.
 (* Lemma RelRel_inv : forall p P, is_norm P -> RelParam P p -> Rel P p. *)
 Proof.
-rewrite /sym_rel/Rel/CPol_R -/g.
+rewrite /sym_rel/Rel/t_R -/g.
 rewrite /Hierarchy.rel/=/sym_rel/graph.
 rewrite /f'.
 move=> p []P normP fpP.
 by split=> [| //]; rewrite -fpP /f' /= fgK.
 Defined.
 
-Definition Map : Pol -> pol := (CPol_to_malg vm CtoR).
+Definition Map : Pol -> pol := (spec vm CtoR).
 Definition Map' : Pol' -> pol := Map \o P.
 
 Definition graph_in_Rel : forall P p, Map' P = p -> Rel P p.
 Proof.
 move=> []P PP p.
-rewrite /Rel /CPol_R -/g -/(is_norm P)=> H.
+rewrite /Rel /t_R -/g -/(is_norm P)=> H.
 by split=> //.
 Defined.
 
@@ -182,7 +181,7 @@ Qed.
 Lemma Rel_irrel : forall P p (r1 r2 : Rel P p), r1 = r2.
 Proof.
 move=> P p.
-rewrite /sym_rel/Rel/CPol_R -/g -/(is_norm P).
+rewrite /sym_rel/Rel/t_R -/g -/(is_norm P).
 move=> [eq1 normP1] [eq2 normP2].
 rewrite (bool_irrelevance normP1 normP2).
 by rewrite (pol_uip eq1 eq2).
@@ -273,7 +272,7 @@ Section operations.
   Lemma addPol' : Pol' -> Pol' -> Pol'.
     refine (fun P Q=> _).
     econstructor.
-    apply/(norm_addP oneCneq0)=> //. apply/is_normC_D.
+    apply/normDP => //. apply/is_normC_D.
     apply (normP P).
     apply (normP Q).
   Defined.
@@ -281,7 +280,7 @@ Section operations.
 
   Lemma add_R : forall P p, RelParam_w P p -> forall Q q, RelParam_w Q q ->
                                                     RelParam_w (addPol' P Q) (addpol p q).
-  Proof. by move=> P p pR Q q qR; apply/(add_R oneCneq0). Defined.
+  Proof. by move=> P p pR Q q qR; apply/add_R. Defined.
 
   Definition add_R_sym : forall p P, RelParam_wSym p P -> forall q Q, RelParam_wSym q Q ->
                                                   RelParam_wSym (addpol p q) (addPol' P Q).
@@ -313,7 +312,7 @@ Section operations.
                                     the Trocq fails in elaboration *)
                                    (* Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q). *)
   Proof.
-  move=> P p /(eqb_R inj_vm oneCneq0 is_normC_0 is_normC_1 is_normC_D is_normC_M eqbCsound eqbCcomplete CtoR_0) H Q q.
+  move=> P p /(eqb_R inj_vm is_normC_0 is_normC_1 is_normC_D is_normC_M eqbCsound eqbCcomplete CtoR_0) H Q q.
   move=> /H; rewrite /eqbpol/eqbPol'=> -> //.
   exact: id_Param11.
   Defined.
