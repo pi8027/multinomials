@@ -32,6 +32,7 @@ Fixpoint find (map : t) (p : positive) : T :=
   end.
 
 End VarMap.
+End VarMap.
 
 Module RingSyntax.
 Section RingSyntax.
@@ -641,12 +642,12 @@ Implicit Types (P Q : Pol).
 Definition norm :=
   @AlgebraSyntax.eval (RingSyntax.t C) Pol
     zeroNP oneNP addNP mulNP oppNP
-    (fun e => mulCNP (@CSemiRing.norm C eqbC zeroC oneC addC mulC e))
+    (fun e => mulCNP (@CRing.norm C eqbC zeroC oneC oppC addC mulC e))
     powNPN mkNXi.
 
 Definition eval :=
   @AlgebraSyntax.eval (RingSyntax.t C) A
-    0 1 +%R *%R -%R (fun c a => @CSemiRing.eval C R CtoR vmR c *: a)
+    0 1 +%R *%R -%R (fun c a => @CRing.eval C R CtoR vmR c *: a)
     (fun x n => x ^+ N.to_nat n) vmA.
 
 Lemma eval_norm pe : evalNP (norm pe) = eval pe.
@@ -658,20 +659,21 @@ elim: pe => //=.
 - by move=> ? <- ? <-; rewrite SemiAlgebra.evalMP.
 - by move=> ? <-; rewrite NCPol.evalNP// => ?; rewrite CPol.evalNP// scaleNr.
 - move=> e ? <-; rewrite SemiAlgebra.evalMCP// -mulr_algl.
-  rewrite SemiAlgebra.evalCPE CSemiRing.eval_norm//.
+  rewrite SemiAlgebra.evalCPE CRing.eval_norm//.
   + by move=> ? ? /eqbCsound->.
   + by rewrite CtoR_0 scale0r.
   + by rewrite CtoR_1 scale1r.
+  + by move=> ?; rewrite CtoR_N scaleNr.
   + by move=> ? ?; rewrite CtoR_D scalerDl.
   + by move=> ? ?; rewrite CtoR_M -scalerA mulr_algl.
   + by move=> ? ?; rewrite /GRing.comm -scalerAl -scalerAr mul1r mulr1.
   rewrite -[RHS]mulr_algl; congr *%R.
-  elim: e => //=[||? -> ? ->|? -> ? ->|_ _|? -> ?].
+  elim: e => //=[||? -> ? ->|? -> ? ->|? ->|? -> ?].
   + by rewrite scale0r.
   + by rewrite scale1r.
   + by rewrite scalerDl.
   + by rewrite -[RHS]in_algE rmorphM.
-  + by rewrite scale0r.
+  + by rewrite scaleNr.
   by rewrite -[RHS]in_algE rmorphXn.
 - by move=> ? <- ?; rewrite SemiAlgebra.evalXPN.
 move=> ?.
@@ -713,6 +715,9 @@ Module Import Internal.
 
 Ltac ring_reflection Lem R VM LHS RHS :=
   exact (Lem R (@VarMap.find R 0%R VM) LHS RHS ltac:(vm_compute; reflexivity)).
+Ltac algebra_reflection Lem R A VMR VMA LHS RHS :=
+  exact (Lem R A (@VarMap.find R 0%R VMR) (@VarMap.find A 0%R VMA)
+             LHS RHS ltac:(vm_compute; reflexivity)).
 
 End Internal.
 
@@ -767,23 +772,19 @@ list->vm T [X|XS] {{ @VarMap.Branch lp:T lp:X lp:Left' lp:Right' }} :- !,
 % Succeeds if the carrier only has a "semi" structure
 pred flag.semi.
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Semirings and rings
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 namespace ring {
 
-% The predicates for storing structure instances
+% The predicates for configuring the reification procedure
 
-% baseAddMagmaType: add
-pred baseaddmagma -> term.
-% baseAddUMagmaType: zero, natmul
-pred baseaddumagma -> term.
-% baseZmodType: opp
-pred basezmodule -> term.
-% zmodType: intmul
-pred zmodule -> term.
-% pzSemiRingType: one, mul, exp
-pred semiring -> term.
-% pzRingType
-pred ring -> term.
+pred baseaddmagma -> term.    % baseAddMagmaType: add
+pred baseaddumagma -> term.   % baseAddUMagmaType: zero, natmul
+pred basezmodule -> term.     % baseZmodType: opp
+pred zmodule -> term.         % zmodType: intmul
+pred semiring -> term.        % pzSemiRingType: one, mul, exp
+pred ring -> term.            % pzRingType
 
 pred build.zero -> term.
 pred build.one -> term.
@@ -842,14 +843,14 @@ quote In Out VM :-
 pred solve term, term, term, goal -> list sealed-goal.
 % rings
 solve Ty LHS RHS G SubGL :-
-  coq.unify-eq Ty {{ GRing.PzRing.sort lp:Ring }} ok,
-  coq.unify-eq Ty {{ GRing.PzSemiRing.sort lp:SemiRing }} ok,
-  coq.unify-eq Ty {{ Algebra.Zmodule.sort lp:Zmodule }} ok,
-  coq.unify-eq Ty {{ GRing.BaseZmodule.sort lp:BaseZmodule }} ok,
-  coq.unify-eq Ty {{ GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
-  coq.unify-eq Ty {{ GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
+  coq.unify-eq Ty {{ @GRing.PzRing.sort lp:Ring }} ok,
+  coq.unify-eq Ty {{ @GRing.PzSemiRing.sort lp:SemiRing }} ok,
+  coq.unify-eq Ty {{ @Algebra.Zmodule.sort lp:Zmodule }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseZmodule.sort lp:BaseZmodule }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
   Env = [
-      (flag.semi :- fail),
+      (flag.semi :- !, fail),
       (ring Ring :- !),
       (semiring SemiRing :- !),
       (zmodule Zmodule :- !),
@@ -865,6 +866,7 @@ solve Ty LHS RHS G SubGL :-
       (pi In\ build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
       (pi In1 In2\
          build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
+      (pi In Out\ build.N-constant In Out :- !, fail),
       (pi In\ build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
       (pi In\ build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)], !,
   (Env => quote LHS OutLHS VM), !,
@@ -873,22 +875,23 @@ solve Ty LHS RHS G SubGL :-
   varmap.list->vm Ty VM VM',
   if (coq.unify-eq Ty {{ GRing.ComPzRing.sort lp:ComRing }} ok)
        (coq.ltac.call-with-error "ring_reflection"
-          [trm {{@CRing.soundZ }}, trm ComRing, trm VM', trm OutLHS, trm OutRHS]
+          [trm {{ @CRing.soundZ }}, trm ComRing,
+            trm VM', trm OutLHS, trm OutRHS]
           "Not a valid commutative ring equation" G SubGL)
        (coq.ltac.call-with-error "ring_reflection"
-          [trm {{@NCRing.soundZ }}, trm Ring, trm VM', trm OutLHS, trm OutRHS]
+          [trm {{ @NCRing.soundZ }}, trm Ring, trm VM', trm OutLHS, trm OutRHS]
           "Not a valid non-commutative ring equation" G SubGL).
 % semirings
 solve Ty LHS RHS G SubGL :-
-  coq.unify-eq Ty {{ GRing.PzSemiRing.sort lp:SemiRing }} ok,
-  coq.unify-eq Ty {{ GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
-  coq.unify-eq Ty {{ GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
+  coq.unify-eq Ty {{ @GRing.PzSemiRing.sort lp:SemiRing }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
   Env = [
       (flag.semi :- !),
-      (ring _ :- !, fail),
+      (pi In\ ring In :- !, fail),
       (semiring SemiRing :- !),
-      (zmodule _ :- !, fail),
-      (basezmodule _ :- !, fail),
+      (pi In\ zmodule In :- !, fail),
+      (pi In\ basezmodule In :- !, fail),
       (baseaddumagma BaseAddUMagma :- !),
       (baseaddmagma BaseAddMagma :- !),
       (build.zero {{ @RingSyntax.Zero N }} :- !),
@@ -897,6 +900,7 @@ solve Ty LHS RHS G SubGL :-
          build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
       (pi In1 In2\
          build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
+      (pi In Out\ build.opp In Out :- !, fail),
       (pi In1 In2\
          build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
       (pi In\ build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
@@ -907,23 +911,218 @@ solve Ty LHS RHS G SubGL :-
   varmap.list->vm Ty VM VM',
   if (coq.unify-eq Ty {{ GRing.ComPzSemiRing.sort lp:ComSemiRing }} ok)
        (coq.ltac.call-with-error "ring_reflection"
-          [trm {{@CSemiRing.soundN }}, trm ComSemiRing, trm VM',
+          [trm {{ @CSemiRing.soundN }}, trm ComSemiRing, trm VM',
             trm OutLHS, trm OutRHS]
           "Not a valid commutative semiring equation" G SubGL)
        (coq.ltac.call-with-error "ring_reflection"
-          [trm {{@NCSemiRing.soundN }}, trm SemiRing, trm VM',
+          [trm {{ @NCSemiRing.soundN }}, trm SemiRing, trm VM',
             trm OutLHS, trm OutRHS]
           "Not a valid non-commutative semiring equation" G SubGL).
 
 }
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Semialgebras and algebras
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+namespace alg {
+
+% The predicates for configuring the reification procedure
+
+pred baseaddmagma -> term.    % baseAddMagmaType: add
+pred baseaddumagma -> term.   % baseAddUMagmaType: zero
+pred basezmodule -> term.     % baseZmodType: opp
+pred semiring -> term.        % pzSemiRingType: one, mul, exp
+pred lsemimodule -> term.     % lsemiModType: scale
+pred semialgebra -> term.     % pzSemiAlgType
+pred algebra -> term.         % pzAlgType
+
+pred build.zero -> term.
+pred build.one -> term.
+pred build.add term, term -> term.
+pred build.mul term, term -> term.
+pred build.opp term -> term.
+pred build.scale term, term -> term.
+pred build.pow term, term -> term.
+pred build.variable term -> term.
+
+% The reification procedure
+pred quote term -> term, list term, list term.
+quote {{ @GRing.zero lp:A }} Out _ _ :-
+  coq.unify-eq A { baseaddumagma } ok, !,
+  build.zero Out.
+quote {{ @GRing.one lp:A }} Out _ _ :-
+  coq.unify-eq A { semiring } ok, !,
+  build.one Out.
+quote {{ @GRing.add lp:A lp:In1 lp:In2 }} Out VMR VMA :-
+  coq.unify-eq A { baseaddmagma } ok, !,
+  quote In1 Out1 VMR VMA,
+  quote In2 Out2 VMR VMA,
+  build.add Out1 Out2 Out.
+quote {{ @GRing.mul lp:A lp:In1 lp:In2 }} Out VMR VMA :-
+  coq.unify-eq A { semiring } ok, !,
+  quote In1 Out1 VMR VMA,
+  quote In2 Out2 VMR VMA,
+  build.mul Out1 Out2 Out.
+quote {{ @GRing.opp lp:A lp:In1 }} Out VMR VMA :-
+  coq.unify-eq A { basezmodule } ok, !,
+  quote In1 Out1 VMR VMA,
+  build.opp Out1 Out.
+quote {{ @GRing.scale _ lp:A lp:In1 lp:In2 }} Out VMR VMA :-
+  coq.unify-eq A { lsemimodule } ok, !,
+  ring.quote In1 Out1 VMR,
+  quote In2 Out2 VMR VMA,
+  build.scale Out1 Out2 Out.
+quote {{ @GRing.exp lp:A lp:In1 lp:In2 }} Out VMR VMA :-
+  coq.unify-eq A { semiring } ok,
+  ground-nat In2, !,
+  quote In1 Out1 VMR VMA,
+  coq.reduction.vm.norm {{ N.of_nat lp:In2 }} {{ N }} Out2,
+  build.pow Out1 Out2 Out.
+quote In Out _ VMA :-
+  varmap.mem VMA In N, !,
+  build.variable { int->positive {calc (N + 1)} } Out.
+
+pred solve term, term, term, goal -> list sealed-goal.
+% algebras
+solve Ty LHS RHS G SubGL :-
+  coq.unify-eq Ty {{ @GRing.PzAlgebra.sort lp:ScRing lp:Algebra }} ok,
+  coq.unify-eq Ty {{ @GRing.PzSemiAlgebra.sort lp:ScSemiRing lp:SemiAlgebra }} ok,
+  coq.unify-eq Ty {{ @GRing.LSemiModule.sort _ lp:LSemiModule }} ok,
+  coq.unify-eq Ty {{ @GRing.PzSemiRing.sort lp:SemiRing }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseZmodule.sort lp:BaseZmodule }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok,
+  ScTy = {{ @GRing.PzRing.sort lp:ScRing }},
+  coq.unify-eq ScTy {{ @Algebra.Zmodule.sort lp:ScZmodule }} ok,
+  coq.unify-eq ScTy {{ @GRing.BaseZmodule.sort lp:ScBaseZmodule }} ok,
+  coq.unify-eq ScTy {{ @GRing.BaseAddUMagma.sort lp:ScBaseAddUMagma }} ok,
+  coq.unify-eq ScTy {{ @GRing.BaseAddMagma.sort lp:ScBaseAddMagma }} ok,
+  !,
+  Env = [
+      (flag.semi :- !, fail),
+      (algebra Algebra :- !),
+      (semialgebra SemiAlgebra :- !),
+      (lsemimodule LSemiModule :- !),
+      (semiring SemiRing :- !),
+      (basezmodule BaseZmodule :- !),
+      (baseaddumagma BaseAddUMagma :- !),
+      (baseaddmagma BaseAddMagma :- !),
+      (ring.ring ScRing :- !),
+      (ring.semiring ScSemiRing :- !),
+      (ring.zmodule ScZmodule :- !),
+      (ring.basezmodule ScBaseZmodule :- !),
+      (ring.baseaddumagma ScBaseAddUMagma :- !),
+      (ring.baseaddmagma ScBaseAddMagma :- !),
+      (build.zero {{ @AlgebraSyntax.Zero (RingSyntax.t Z) }} :- !),
+      (build.one {{ @AlgebraSyntax.One (RingSyntax.t Z) }} :- !),
+      (pi In1 In2\
+         build.add In1 In2 {{ @AlgebraSyntax.Add (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         build.mul In1 In2 {{ @AlgebraSyntax.Mul (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+      (pi In\ build.opp In {{ @AlgebraSyntax.Opp (RingSyntax.t Z) lp:In }} :- !),
+      (pi In1 In2\
+         build.scale In1 In2 {{ @AlgebraSyntax.Scale (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         build.pow In1 In2 {{ @AlgebraSyntax.Pow (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+      (pi In\ build.variable In {{ @AlgebraSyntax.Var (RingSyntax.t Z) lp:In }} :- !),
+      (ring.build.zero {{ @RingSyntax.Zero Z }} :- !),
+      (ring.build.one {{ @RingSyntax.One Z }} :- !),
+      (pi In1 In2\
+         ring.build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         ring.build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
+      (pi In\ ring.build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
+      (pi In1 In2\
+         ring.build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
+      (pi In Out\ ring.build.N-constant In Out :- !, fail),
+      (pi In\ ring.build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
+      (pi In\ ring.build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)], !,
+  (Env => quote LHS OutLHS VMR VMA), !,
+  (Env => quote RHS OutRHS VMR VMA), !,
+  varmap.close VMR,
+  varmap.list->vm ScTy VMR VMR',
+  varmap.close VMA,
+  varmap.list->vm Ty VMA VMA',
+  coq.ltac.call-with-error "algebra_reflection"
+    [trm {{ @Algebra.soundZ }}, trm ScRing, trm Algebra,
+      trm VMR', trm VMA', trm OutLHS, trm OutRHS]
+    "Not a valid algebra equation" G SubGL.
+% semialgebras
+solve Ty LHS RHS G SubGL :-
+  coq.unify-eq Ty {{ @GRing.PzSemiAlgebra.sort lp:ScSemiRing lp:SemiAlgebra }} ok,
+  coq.unify-eq Ty {{ @GRing.LSemiModule.sort _ lp:LSemiModule }} ok,
+  coq.unify-eq Ty {{ @GRing.PzSemiRing.sort lp:SemiRing }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
+  coq.unify-eq Ty {{ @GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok,
+  ScTy = {{ @GRing.PzSemiRing.sort lp:ScSemiRing }},
+  coq.unify-eq ScTy {{ @GRing.BaseAddUMagma.sort lp:ScBaseAddUMagma }} ok,
+  coq.unify-eq ScTy {{ @GRing.BaseAddMagma.sort lp:ScBaseAddMagma }} ok,
+  !,
+  Env = [
+      (flag.semi :- !),
+      (pi In\ algebra In :- !, fail),
+      (semialgebra SemiAlgebra :- !),
+      (lsemimodule LSemiModule :- !),
+      (semiring SemiRing :- !),
+      (pi In\ basezmodule In :- !, fail),
+      (baseaddumagma BaseAddUMagma :- !),
+      (baseaddmagma BaseAddMagma :- !),
+      (pi In\ ring.ring In :- !, fail),
+      (ring.semiring ScSemiRing :- !),
+      (pi In\ ring.zmodule In :- !, fail),
+      (pi In\ ring.basezmodule In :- !, fail),
+      (ring.baseaddumagma ScBaseAddUMagma :- !),
+      (ring.baseaddmagma ScBaseAddMagma :- !),
+      (build.zero {{ @AlgebraSyntax.Zero (RingSyntax.t N) }} :- !),
+      (build.one {{ @AlgebraSyntax.One (RingSyntax.t N) }} :- !),
+      (pi In1 In2\
+         build.add In1 In2 {{ @AlgebraSyntax.Add (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         build.mul In1 In2 {{ @AlgebraSyntax.Mul (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+      (pi In Out\ build.opp In Out :- !, fail),
+      (pi In1 In2\
+         build.scale In1 In2 {{ @AlgebraSyntax.Scale (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         build.pow In1 In2 {{ @AlgebraSyntax.Pow (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+      (pi In\ build.variable In {{ @AlgebraSyntax.Var (RingSyntax.t N) lp:In }} :- !),
+      (ring.build.zero {{ @RingSyntax.Zero N }} :- !),
+      (ring.build.one {{ @RingSyntax.One N }} :- !),
+      (pi In1 In2\
+         ring.build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
+      (pi In1 In2\
+         ring.build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
+      (pi In Out\ ring.build.opp In Out :- !, fail),
+      (pi In1 In2\
+         ring.build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
+      (pi In\ ring.build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
+      (pi In Out\ ring.build.Z-constant In Out :- !, fail),
+      (pi In\ ring.build.variable In {{ @RingSyntax.Var N lp:In }} :- !)], !,
+  (Env => quote LHS OutLHS VMR VMA), !,
+  (Env => quote RHS OutRHS VMR VMA), !,
+  varmap.close VMR,
+  varmap.list->vm ScTy VMR VMR',
+  varmap.close VMA,
+  varmap.list->vm Ty VMA VMA',
+  coq.ltac.call-with-error "algebra_reflection"
+    [trm {{ @SemiAlgebra.soundN }}, trm ScSemiRing, trm SemiAlgebra,
+      trm VMR', trm VMA', trm OutLHS, trm OutRHS]
+    "Not a valid semialgebra equation" G SubGL.
+
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Entry point
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 solve (goal _ _ P _ _ as G) SubGL :-
-  std.assert-ok!
-    (coq.unify-eq P {{ @eq lp:Ty lp:LHS lp:RHS }})
+  std.assert-ok! (coq.unify-eq P {{ @eq lp:Ty lp:LHS lp:RHS }})
     "The goal is not an equation",
-  ring.solve Ty LHS RHS G SubGL.
+  (alg.solve Ty LHS RHS G SubGL;
+   ring.solve Ty LHS RHS G SubGL).
 
 }}.
+
+(* Examples *)
+Module Examples.
 
 Goal forall (R : pzSemiRingType) (x : R), (x + 1) ^+ 2 = x ^+ 2 + x * 2 + 1.
 Proof.
@@ -949,3 +1148,19 @@ Proof.
 move=> R x y.
 by elpi ring.
 Qed.
+
+Goal forall (R : pzSemiRingType) (A : pzSemiAlgType R) (a b : R) (x y : A),
+    x * ((a + 1) *: (y + b%:A)) = a *: x * y + (a * b) *: x + x * y + b *: x.
+Proof.
+move=> R A a b x y.
+by elpi ring.
+Qed.
+
+Goal forall (R : pzRingType) (A : pzAlgType R) (a b : R) (x y : A),
+    x * ((a - 1) *: (y + b%:A)) = a *: x * y + (a * b) *: x - (x * y + b *: x).
+Proof.
+move=> R A a b x y.
+by elpi ring.
+Qed.
+
+End Examples.
