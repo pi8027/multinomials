@@ -223,7 +223,7 @@ by apply/eqP; rewrite oner_neq0.
 Qed.
 
 Let eqb_R (cvm_inj : injective cvm) (ncvm_inj : injective ncvm) :=
-  eqb_R cvm_inj ncvm_inj is_normC_0 is_normC_1 is_normC_D is_normC_M eqbCsound eqbCcomplete CtoR_0.
+  eqb_R cvm_inj ncvm_inj is_normC_0 is_normC_1 is_normC_D is_normC_M eqbCsound eqbCcomplete CtoR_0 CtoR_1 CtoR_D CtoR_M.
 
 (* Here we need to assume the coefficient semiring C/R to be non-trivial.     *)
 (* We might be able to remove this assumption by redefining [mkXi] (using     *)
@@ -277,7 +277,7 @@ move=> ncvm_invK cvm_invK RtoCK ncvmK cvmK CtoRK P HP.
 have cvm_inj := can_inj cvmK.
 have ncvm_inj := can_inj ncvmK.
 suff Hl : t_R (spec P) (implem (spec P)).
-  by rewrite -(eqb_R cvm_inj ncvm_inj CtoR_1 CtoR_D CtoR_M Hl (erefl, HP)).
+  by rewrite -(eqb_R cvm_inj ncvm_inj Hl (erefl, HP)).
 by split; [rewrite implemK | exact: norm_implem].
 Qed.
 
