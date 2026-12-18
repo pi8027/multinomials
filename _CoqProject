@@ -14,7 +14,7 @@ refinements/ring_base.v
 refinements/ring_refinements.v
 refinements/module_base.v
 refinements/tactics.v
-refinements/trocq.v
+refinements/trocq_sigma.v
 refinements/trocqNC_sigma.v
 
 -R src mathcomp.multinomials
