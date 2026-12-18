@@ -6,7 +6,6 @@ src/xfinmap.v
 refinements/param.v
 refinements/BinInt_ext.v
 refinements/monalg_ext.v
-refinements/syntax.v
 refinements/cring_base.v
 refinements/cring_refinements.v
 refinements/ncring_base.v

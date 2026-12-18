@@ -18,7 +18,7 @@ From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
-From mathcomp Require Import BinInt_ext syntax.
+From mathcomp Require Import BinInt_ext.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -308,44 +308,15 @@ case: n => [|p]/=; first by rewrite CtoR_1.
 by rewrite evalXPp/= CtoR_1 mul1r.
 Qed.
 
-(* Normalisation *)
-Definition norm_semiring :=
-  evalPE zeroP oneP addP mulP (fun=> zeroP) powPN (@Pc C) (fun=> zeroP) mkXi.
-
-Let evalPE := @evalPE C R 0 1 +%R *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
-                CtoR (fun=> 0) vm.
-
-Lemma eval_norm_semiring pe : evalP (norm_semiring pe) = evalPE pe.
-Proof.
-elim: pe => //.
-- by move=> ?; rewrite eval_mkXi.
-- by move=> /= ? <- ? <-; rewrite evalDP.
-- by move=> /= ? <- ? <-; rewrite evalMP.
-by move=> /= ? <- ?; rewrite evalXPN.
-Qed. 
-
 End EvalSemiRing.
 
 Section EvalRing.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+Context (C : Type) (eqbC : C -> C -> bool) (oppC : C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
-Context (CtoR_0 : CtoR zeroC = 0).
-Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
-Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
-Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
 
 Notation t := (t C).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkXi := (@mkXi C zeroC oneC).
 Notation oppP := (@oppP C oppC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 Notation evalP := (@evalP C R CtoR vm).
 
 Lemma evalNP P : evalP (oppP P) = - evalP P.
@@ -353,23 +324,6 @@ Proof.
 elim: P => [c|i n Pl IHPl Pr IHPr]/=; first by rewrite CtoR_N.
 by rewrite IHPl IHPr mulrN opprD.
 Qed.
-
-(* Normalisation *)
-Definition norm_ring :=
-  evalPE zeroP oneP addP mulP oppP powPN (@Pc C) (fun=> zeroP) mkXi.
-
-Let evalPE := @evalPE C R 0 1 +%R *%R -%R (fun x n => x ^+ N.to_nat n)
-                CtoR (fun=> 0) vm.
-
-Lemma eval_norm_ring pe : evalP (norm_ring pe) = evalPE pe.
-Proof.
-elim: pe => //.
-- by move=> ?; rewrite eval_mkXi.
-- by move=> /= ? <- ? <-; rewrite evalDP.
-- by move=> /= ? <- ? <-; rewrite evalMP.
-- by move=> /= ? <-; rewrite evalNP.
-by move=> /= ? <- ?; rewrite evalXPN.
-Qed. 
 
 End EvalRing.
 
