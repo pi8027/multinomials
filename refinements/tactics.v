@@ -1080,9 +1080,6 @@ Ltac ring_reflection Lem R VM LHS RHS :=
 Ltac module_reflection Lem R U VMR VMU LHS RHS :=
   exact (Lem R U (@VarMap.find R 0%R VMR) (@VarMap.find U 0%R VMU)
              LHS RHS ltac:(vm_compute; reflexivity)).
-Ltac algebra_reflection Lem R A VMR VMA LHS RHS :=
-  exact (Lem R A (@VarMap.find R 0%R VMR) (@VarMap.find A 0%R VMA)
-             LHS RHS ltac:(vm_compute; reflexivity)).
 
 End Internal.
 
@@ -1402,7 +1399,7 @@ solve Ty LHS RHS G SubGL :-
   varmap.list->vm ScTy VMR VMR',
   varmap.close VMA,
   varmap.list->vm Ty VMA VMA',
-  coq.ltac.call-with-error "algebra_reflection"
+  coq.ltac.call-with-error "module_reflection"
     [trm {{ @Algebra.soundZ }}, trm ScRing, trm Algebra,
       trm VMR', trm VMA', trm OutLHS, trm OutRHS]
     "Not a valid algebra equation" G SubGL.
@@ -1460,7 +1457,7 @@ solve Ty LHS RHS G SubGL :-
   varmap.list->vm ScTy VMR VMR',
   varmap.close VMA,
   varmap.list->vm Ty VMA VMA',
-  coq.ltac.call-with-error "algebra_reflection"
+  coq.ltac.call-with-error "module_reflection"
     [trm {{ @SemiAlgebra.soundN }}, trm ScSemiRing, trm SemiAlgebra,
       trm VMR', trm VMA', trm OutLHS, trm OutRHS]
     "Not a valid semialgebra equation" G SubGL.
