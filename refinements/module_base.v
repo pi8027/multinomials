@@ -26,6 +26,20 @@ Inductive t : Type :=
   | MO : t
   | MX : positive -> C -> t -> t.
 
+Fixpoint eqbM (v w : t) : bool :=
+  match v, w with
+  | MO, MO => true
+  | MX i x v, MX j y w => [&& Pos.eqb i j, eqbC x y & eqbM v w]
+  | _, _ => false
+  end.
+
+Lemma eqbMcorrect : (forall c c' : C, eqbC c c' -> c = c') ->
+  forall v w : t, eqbM v w -> v = w.
+Proof.
+move=> HeqbC.
+by elim=> [|i x v IHv] [|j y w]//= /and3P[/Pos.eqb_eq-> /HeqbC-> /IHv->].
+Qed.
+
 End Def.
 
 Arguments MO {C}.
@@ -96,6 +110,12 @@ Fixpoint evalM s v : U :=
   if v is MX i x v then
     let s' := Pos.add i s in CtoR x *: vm (Pos.pred s') + evalM s' v
   else 0.
+
+Lemma congr_eval s u v : eqbM eqbC u v -> evalM s u = evalM s v.
+Proof.
+elim: u v s => [|i x u IHu] [|j y v] s//=.
+by move=> /and3P[/Pos.eqb_eq-> /eqbCsound-> /IHu->].
+Qed.
 
 Lemma eval_mkMinj s j v : evalM s (mkMinj j v) = evalM (Pos.add j s) v.
 Proof. by case: v => //= i x v; rewrite Pos.add_assoc (Pos.add_comm i). Qed.
@@ -232,7 +252,6 @@ Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Context (CtoR_comm : forall x c, GRing.comm x (CtoR c)).
 Context (vm_comm : forall x i, GRing.comm x (vmR i)).
 
 Notation PExpr := (PExpr C).
@@ -286,7 +305,6 @@ Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Context (CtoR_comm : forall x c, GRing.comm x (CtoR c)).
 Context (vm_comm : forall x i, GRing.comm x (vmR i)).
 
 Notation PExpr := (PExpr C).
