@@ -16,7 +16,7 @@ refinements/module_base.v
 refinements/tactics.v
 refinements/trocq_ext.v
 refinements/trocq_sigma.v
-refinements/trocqNC_sigma.v
+refinements/trocq_sigma_NC.v
 
 -R src mathcomp.multinomials
 -R refinements mathcomp.multinomials
