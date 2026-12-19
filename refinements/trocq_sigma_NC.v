@@ -5,7 +5,7 @@ From mathcomp Require Import ssreflect ssrbool ssrfun eqtype choice.
 From mathcomp Require Import rings_modules_and_algebras.
 From mathcomp Require Import monalg.
 From mathcomp Require Import ncring_base ncring_refinements.
-From mathcomp Require Import trocq_ext.
+From mathcomp Require Import trocq_ext trocq_scheme.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -26,6 +26,7 @@ Variable (is_normC : pred C).
 
 Hypothesis is_normC_0 : is_normC zeroC.
 Hypothesis is_normC_1 : is_normC oneC.
+Hypothesis inj_vm : injective vm.
 
 Hypothesis (addC mulC : C -> C -> C).
 Hypothesis is_normC_D : {in is_normC &, forall c c' : C, is_normC (addC c c')}.
@@ -50,33 +51,32 @@ Hypothesis (eqbCcomplete : forall c, is_normC c -> forall c', is_normC c' ->
 Let eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c'.
 Proof. by move=> c c' /eqbCcorrect ->. Qed.
 
-
-Definition is_norm P := is_norm is_normC eqbC zeroC P.
-
-Definition Pol := (NCPol.t C).
-#[projections(primitive)] Record Pol_norm := mkPol {
-    Pol_of_Pol_norm :> NCPol.t C ;
-    normP : is_norm Pol_of_Pol_norm
-  }.
-
-Definition pol : Type := {malg R[{fmonom I}]}.
-
+Definition is_norm P := NCPol.is_norm is_normC eqbC zeroC P.
+Definition Pol := trocq_scheme.Pol C NCPol.t.
+Definition Pol_norm := (trocq_scheme.Pol_norm is_norm).
+Definition pol := (trocq_scheme.pol {fmonom I} R).
 Definition implem : pol -> Pol := (implem vm_inv eqbC zeroC oneC addC mulC RtoC).
+Definition spec : Pol -> pol := (NCPol.spec vm CtoR).
+Definition Rel : Pol_norm -> pol -> Type :=
+  fun P p => t_R vm is_normC eqbC zeroC CtoR p (Pol_of_Pol_norm P).
 
 Lemma norm_implem : forall p, is_norm (implem p).
 Proof.
 by apply/norm_implem/CtoR_1.
 Qed.
 
-Definition implem' : pol -> Pol_norm := fun p=> mkPol (norm_implem p).
-Definition spec : Pol -> pol := (spec vm CtoR).
-Definition spec' : Pol_norm -> pol := spec \o Pol_of_Pol_norm.
-
 Lemma fgK : cancel implem spec.
 Proof. exact: implemK. Qed.
 
-Lemma f'g'K : cancel implem' spec'.
-Proof. exact: fgK. Qed.
+Lemma gf_can : {in is_norm, cancel spec implem}.
+Proof.
+by move=> ? ?; apply/(NCPol.eqbPcorrect eqbCcorrect)/specK.
+Qed.
+
+Definition RelParam : Pol_norm -> pol -> Type.
+move=> P p.
+by apply (RelParam norm_implem fgK gf_can).
+Defined.
 
 Lemma Pol_norm_inj : forall (P1 P2 : Pol_norm), (Pol_of_Pol_norm P1) = (Pol_of_Pol_norm P2) -> P1 = P2.
 Proof.
@@ -85,202 +85,119 @@ case: _  /Peq pnorm2=> pnorm2.
 by congr mkPol; apply bool_irrelevance.
 Qed.
 
-Lemma gf_can : {in is_norm, cancel spec implem}.
+Definition RelParam_w : Hierarchy.Param44.Rel pol Pol_norm.
 Proof.
-by move=> ? ?; apply/(NCPol.eqbPcorrect eqbCcorrect)/specK.
-Qed.
-
-Lemma g'f'_can : cancel spec' implem'.
-Proof.
-by move=> []? ?; apply/Pol_norm_inj/gf_can.
-Qed.
-
-Definition iso : @Iso.type pol Pol_norm.
-Proof.
-unshelve econstructor.
-exact: implem'.
-exact: spec'.
+unshelve apply: trocq_scheme.RelParam_w.
+exact: implem.
+exact: spec.
+exact: norm_implem.
 exact: fgK.
-exact: g'f'_can.
+exact: gf_can.
 Defined.
 
-Definition RelParam : Hierarchy.Param44.Rel Pol_norm pol.
-Proof. by apply Iso.toParamSym; apply iso. Defined.
-
-Definition RelParamSym : Hierarchy.Param44.Rel pol Pol_norm.
-Proof. by apply /Param44_sym/RelParam. Defined.
-
-Definition Rel : Pol_norm -> pol -> Type :=
-  fun P p => t_R vm is_normC eqbC zeroC CtoR p P.
-
-Lemma RelRelP: forall p P, Rel P p -> RelParam P p.
-Proof.
-rewrite /sym_rel/Rel/t_R -/spec.
-rewrite /Hierarchy.rel/=/sym_rel/graph.
-by move=> p P [<- normP]; rewrite g'f'_can.
-Defined.
-
-Lemma RelRel_inv : forall p P,  RelParam P p -> Rel P p.
-Proof.
-rewrite /sym_rel/Rel/t_R -/spec.
-rewrite /Hierarchy.rel/=/sym_rel/graph.
-rewrite /implem'.
-move=> p []P normP fpP.
-by split=> [| //]; rewrite -fpP /implem' /= fgK.
-Defined.
-
-Definition Map : Pol -> pol := spec.
-Definition Map' : Pol_norm -> pol := Map \o Pol_of_Pol_norm.
-
-Definition graph_in_Rel : forall P p, Map' P = p -> Rel P p.
-Proof.
-move=> []P PP p.
-rewrite /Rel /t_R -/spec -/(is_norm P)=> H.
-by split=> //.
-Defined.
-
-Definition Rel_in_graph : forall P p, Rel P p -> Map' P = p.
-Proof. by move=> P p [<-]. Defined.
-
-Lemma pol_uip : forall (p q : pol) (e1 e2: p = q), e1 = e2.
-by apply eq_irrelevance.
-Qed.
-
-Lemma Rel_irrel : forall P p (r1 r2 : Rel P p), r1 = r2.
-Proof.
-move=> P p.
-rewrite /sym_rel/Rel/t_R -/spec -/(is_norm P).
-move=> [eq1 normP1] [eq2 normP2].
-rewrite (bool_irrelevance normP1 normP2).
-by rewrite (pol_uip eq1 eq2).
-Defined.
-
-Definition RelParam_w : Hierarchy.Param44.Rel Pol_norm pol.
-Proof.
-eexists.
-+ unshelve econstructor.
-  - exact: spec'.
-  - exact: graph_in_Rel.
-  - exact: Rel_in_graph.
-  - by move=> p P r; apply/Rel_irrel.
-+ unshelve econstructor.
-  - exact: implem'.
-  - move=> p P fpP.
-    by apply RelRel_inv=> //.
-  - exact: RelRelP.
-  - rewrite /sym_rel.
-    move=> p P r/=.
-    move: (RelRel_inv _)=> r2.
-    apply Rel_irrel.
-Defined.
-
-Definition RelParam_w_Sym : Hierarchy.Param44.Rel pol Pol_norm.
+Definition RelParam_w_Sym : Hierarchy.Param44.Rel Pol_norm pol.
 Proof. apply Param44_sym; apply RelParam_w. Defined.
 
-Definition zeroP' : Pol := (NCPol.zeroP zeroC).
-Definition RelPolW : Hierarchy.Param42b.Rel Pol_norm Pol.
-Proof.
-unshelve apply: Rsub.
-exact: Pol_of_Pol_norm.
-exact: is_norm.
-exact: mkPol.
-exact: zeroP'.
-exact: normP.
-by [].
-exact: Pol_norm_inj.
-by [].
-Defined.
+Definition eqbPol'w : Pol -> Pol -> bool := fun P Q => (NCPol.eqbP eqbC P Q).
+Definition eqbPol' : Pol -> Pol -> Type := eqbPol'w.
+Definition eqbPolw : Pol_norm -> Pol_norm -> bool := fun P Q => eqbPol'w (Pol_of_Pol_norm P) (Pol_of_Pol_norm Q).
+Definition eqbPol : Pol_norm -> Pol_norm -> Type :=
+    fun P Q => eqbPol'w (Pol_of_Pol_norm P) (Pol_of_Pol_norm Q).
+Definition eqbpolw : pol -> pol -> bool := fun p q => (p == q).
+Definition eqbpol : pol -> pol -> Type := eqbpolw.
 
-Definition RelPolW_Sym : Hierarchy.Param2b4.Rel Pol Pol_norm.
-Proof. by apply: Param42b_sym; apply RelPolW. Defined.
+Definition zero_pol : pol := zero_pol {fmonom I} R.
+Definition zeroP' : Pol := (NCPol.zeroP zeroC).
+Lemma norm0P : is_norm zeroP'. by []. Qed.
+Definition zeroP : Pol_norm := zeroP norm0P.
 
 Definition RelParam_wW : Hierarchy.Param42b.Rel pol Pol.
-Proof. by apply (Param42b_trans RelParam_w_Sym RelPolW). Defined.
+Proof.
+unshelve apply: RelParam_wW.
+exact: is_norm.
+exact: implem.
+exact: spec.
+exact: zeroP'.
+exact: norm_implem.
+exact: fgK.
+exact: gf_can.
+done.
+Defined.
 
 Definition RelParam_wW_Sym : Hierarchy.Param2b4.Rel Pol pol.
-Proof. by apply Param42b_sym; apply RelParam_wW. Defined.
+Proof. apply Param42b_sym. apply RelParam_wW. Defined.
 
 Section operations.
 
-  Lemma zeroP : Pol_norm.
-  Proof. apply: (@mkPol zeroP' _). by rewrite /zeroP'. Defined.
+  Definition zero_R : RelParam_w zero_pol zeroP.
+  Proof. by apply /zero_R. Qed.
+  Definition zero_RR : RelParam_w_Sym zeroP zero_pol := zero_R.
 
-  Definition zero_pol : pol := 0.
-  Definition zero_R_sym : RelParam_w_Sym zero_pol zeroP := zero_R vm eqbC is_normC_0 CtoR_0.
-  Definition zero_RR : RelParam_w zeroP zero_pol := zero_R vm eqbC is_normC_0 CtoR_0.
+  Definition zero_R_w : RelParam_wW zero_pol zeroP'.
+  Proof. by eexists; split; first exact: zero_R. Defined.
 
-  Definition zero_RR_w : RelParam_wW_Sym zeroP' zero_pol.
-  Proof. by eexists; split; first exact: zero_R_sym. Defined.
+  Definition zero_RR_w_Sym : RelParam_wW_Sym zeroP' zero_pol.
+  Proof. by eexists; split; first exact: zero_RR. Defined.
 
-  Definition zero_R_w_Sym : RelParam_wW zero_pol zeroP'.
-  Proof. by eexists; split; first exact: zero_R_sym. Defined.
 
   Definition addPol' : Pol -> Pol -> Pol := NCPol.addP eqbC zeroC addC.
-  Lemma addPol : Pol_norm -> Pol_norm -> Pol_norm.
-    refine (fun P Q=> _).
-    unshelve econstructor.
-    exact: (addPol' P Q).
-    apply/normDP=> //.
-    apply (normP P).
-    apply (normP Q).
-  Defined.
+  Definition addPol : Pol_norm -> Pol_norm -> Pol_norm := addPol (normDP is_normC_0 is_normC_D).
   Definition addpol : pol -> pol -> pol := fun p q => p + q.
 
-  Lemma add_R : forall P p, RelParam_w P p -> forall Q q, RelParam_w Q q ->
-                                                    RelParam_w (addPol P Q) (addpol p q).
+  Lemma add_R : forall p P, RelParam_w p P -> forall q Q, RelParam_w q Q ->
+                                                    RelParam_w (addpol p q) (addPol P Q).
   Proof. by move=> P p pR Q q qR; apply add_R. Defined.
 
-  Definition add_R_sym : forall p P, RelParam_w_Sym p P -> forall q Q, RelParam_w_Sym q Q ->
-                                                  RelParam_w_Sym (addpol p q) (addPol P Q).
+  Definition add_R_sym : forall p P, RelParam_w_Sym P p -> forall Q q, RelParam_w_Sym Q q ->
+                                                  RelParam_w_Sym (addPol P Q) (addpol p q).
   Proof. by move=> P p pR Q q qR; apply add_R. Defined.
 
   Lemma add_R_w : forall p P, RelParam_wW p P -> forall q Q, RelParam_wW q Q ->
                                                       RelParam_wW (addpol p q) (addPol' P Q).
-  Proof. by apply/op_R; first by apply/add_R_sym. Defined.
+  Proof. by apply/op_R; first by apply/add_R. Defined.
 
   Lemma add_R_w_Sym : forall P p, RelParam_wW_Sym P p -> forall Q q, RelParam_wW_Sym Q q ->
                                                     RelParam_wW_Sym (addPol' P Q) (addpol p q).
   Proof. move=> p P pR q Q qR. by apply add_R_w. Defined.
 
-  (* inform trocq of how to transfer across is_true _ ?*)
-  Definition eqbPol'w : Pol -> Pol -> bool := fun P Q => (NCPol.eqbP eqbC P Q).
-  Definition eqbPol' : Pol -> Pol -> Type := eqbPol'w.
-  Definition eqbPolw : Pol_norm -> Pol_norm -> bool := eqbPol'w.
-  Definition eqbPol : Pol_norm -> Pol_norm -> Type := eqbPol'w.
-  Definition eqbpolw : pol -> pol -> bool := fun p q => (p == q).
-  Definition eqbpol : pol -> pol -> Type := eqbpolw.
-  Hypothesis inj_vm : injective vm.
-
-  Definition eqb_Rw : forall p P, RelParam_w_Sym p P ->
-                            forall q Q , RelParam_w_Sym q Q ->
-                                   Hierarchy.Param11.Rel (eqbpolw p q) (eqbPolw P Q).
+  Definition eqb_R : forall p P, RelParam_w p P ->
+                            forall q Q , RelParam_w q Q ->
+                                   Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q).
   Proof.
+  apply eqb_Rw.
+  move=> P p r Q q s.
+  unshelve apply: (@NCPol.eqb_R _ vm _ is_normC eqbC _)=> //.
+  exact: is_normC_D.
+  exact: is_normC_M.
+  exact: eqbCsound.
+  exact: eqbCcomplete.
+  - rewrite /t_R -/(spec _).
+    case: r=> <-; split=> //.
+    rewrite -CtoR_0.
+    rewrite /is_norm in b.
+    by rewrite (@eqbCcorrect (RtoC (CtoR zeroC)) zeroC _) // CtoRK.
+  - rewrite /t_R -/(spec _).
+    case: s=> <-; split=> //.
+    rewrite -CtoR_0.
+    rewrite /is_norm in b.
+    by rewrite (@eqbCcorrect (RtoC (CtoR zeroC)) zeroC _) // CtoRK.
+  Qed.
 
-  move=> P p /(eqb_R inj_vm is_normC_0 is_normC_1 is_normC_D is_normC_M eqbCsound eqbCcomplete CtoR_0) H Q q.
-  move=> /H; rewrite /eqbpol/eqbPol/eqbpolw/eqbPolw=> -> //.
-  exact: id_Param11.
-  Defined.
-
-  Definition eqb_R : forall p P, RelParam_w_Sym p P ->
-                            forall q Q , RelParam_w_Sym q Q ->
-                                   Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q) := eqb_Rw.
-
-  Definition eqb_R_sym : forall P p, RelParam_w P p ->
-                            forall Q q, RelParam_w Q q ->
+  Definition eqb_R_sym : forall P p, RelParam_w_Sym P p ->
+                            forall Q q, RelParam_w_Sym Q q ->
                                    Hierarchy.Param11.Rel (eqbPol P Q) (eqbpol p q).
   Proof. by move=> p P pR q Q qR; by apply Param11_sym; apply eqb_R. Defined.
 
   Definition eqb_R_w : forall (p : pol) P, RelParam_wW p P ->
                             forall q (Q : Pol), RelParam_wW q Q ->
                                    Hierarchy.Param11.Rel (eqbpol p q) (eqbPol' P Q).
-  Proof. by apply (pred_R eqb_Rw). Qed.
+  Proof. by apply (pred_R eqb_R). Defined.
 
 
   Definition eqb_R_w_Sym : forall  P (p : pol), RelParam_wW_Sym P p ->
                             forall (Q : Pol) q, RelParam_wW_Sym Q q ->
                                    Hierarchy.Param11.Rel (eqbPol' P Q) (eqbpol p q).
-  Proof. by move=> P p r Q q qR; apply Param11_sym; apply eqb_R_w. Qed.
-
+  Proof. by move=> P p r Q q qR; apply Param11_sym; apply eqb_R_w. Defined.
 
   Trocq Use RelParam_w.
   Trocq Use RelParam_w_Sym.
@@ -292,14 +209,18 @@ Section operations.
   Trocq Use weird''.
   Trocq Use weird'''.
   Trocq Use RelParam_wW_Sym.
-  Trocq Use zero_R_sym.
+  Trocq Use zero_R.
   Trocq Use zero_RR.
-  Trocq Use zero_RR_w zero_R_w_Sym.
+  Trocq Use zero_R_w zero_RR_w_Sym.
   Trocq Use add_R add_R_sym.
   Trocq Use add_R_w add_R_w_Sym.
   Trocq Use eqb_R.
   Trocq Use eqb_R_sym.
+  Definition weird'''' : forall (p : pol) P, RelParam_wW p P ->
+                            forall q (Q : Pol), RelParam_wW q Q ->
+                                   Hierarchy.Param01.Rel (eqbpol p q) (eqbPol' P Q) := eqb_R_w.
   Trocq Use eqb_R_w.
+  Trocq Use weird''''.
   Trocq Use eqb_R_w_Sym.
 
 Section Pol_norm_and_pol.
@@ -361,12 +282,10 @@ Proof.
   exact: H.
   Abort.
 
-
   Goal forall p q, (eqbpol q p).
     Proof.
       trocq.
-      move.
-      suff : forall p' q' : Pol_norm, eqbPol' q' p'. by [].
+      suff : forall p' q' : Pol_norm, eqbPol q' p'. by [].
       Abort.
 
   Goal forall P Q, (eqbPol Q P).
@@ -448,7 +367,7 @@ Proof.
     Goal (forall p' q' : Pol, eqbPol' q' p') -> forall p q, (eqbpol q p).
     Proof.
     move=> H.
-    trocq.
+    trocq to (forall p' q' : Pol, eqbPol' q' p').
     exact: H.
     Qed.
 
@@ -476,3 +395,4 @@ End operations.
 End Trocq.
 Section TrocqExample.
 End TrocqExample.
+

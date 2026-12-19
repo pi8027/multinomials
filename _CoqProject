@@ -15,6 +15,7 @@ refinements/ring_refinements.v
 refinements/module_base.v
 refinements/tactics.v
 refinements/trocq_ext.v
+refinements/trocq_scheme.v
 refinements/trocq_sigma.v
 refinements/trocq_sigma_NC.v
 
