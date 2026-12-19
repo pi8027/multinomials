@@ -11,6 +11,7 @@ Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 Set Uniform Inductive Parameters.
+Unset Universe Minimization ToSet.
 
 Local Open Scope ring_scope.
 
@@ -181,9 +182,7 @@ eexists.
 Defined.
 
 Definition RelParam_w_Sym : Hierarchy.Param44.Rel pol Pol_norm.
-Proof.
-apply Param44_sym; apply RelParam_w.
-Defined.
+Proof. apply Param44_sym; apply RelParam_w. Defined.
 
 Definition zeroP' : Pol := (CPol.zeroP zeroC).
 Definition RelPolW : Hierarchy.Param42b.Rel Pol_norm Pol.
@@ -208,11 +207,7 @@ Proof. by apply (Param42b_trans RelParam_w_Sym RelPolW). Defined.
 Definition RelParam_wW_Sym : Hierarchy.Param2b4.Rel Pol pol.
 Proof. by apply Param42b_sym; apply RelParam_wW. Defined.
 
-Definition RelParam_wW_SymSym : Hierarchy.Param42b.Rel pol Pol.
-Proof. by apply Param2b4_sym; apply RelParam_wW_Sym. Qed.
-
 Section operations.
-
 
   Lemma zeroP : Pol_norm.
   Proof. apply: (@mkPol zeroP' _). by rewrite /zeroP'. Defined.
@@ -246,50 +241,46 @@ Section operations.
                                                   RelParam_w_Sym (addpol p q) (addPol P Q).
   Proof. by move=> P p pR Q q qR; apply add_R. Defined.
 
-  Lemma add_R_w_Sym : forall P p, RelParam_wW_Sym P p -> forall Q q, RelParam_wW_Sym Q q ->
-                                                    RelParam_wW_Sym (addPol' P Q) (addpol p q).
-  Proof. move=> P p r Q q qR.
-  case: r=> P_norm []pP_normR []<- norm_Pnorm.
-  case: qR=> Q_norm []qQ_normR []<- norm_Qnorm.
-  eexists; split; first by apply: (add_R_sym pP_normR qQ_normR).
-  by split=> //; apply normDP=> //.
-  Defined.
-
   Lemma add_R_w : forall p P, RelParam_wW p P -> forall q Q, RelParam_wW q Q ->
                                                       RelParam_wW (addpol p q) (addPol' P Q).
-  Proof. move=> p P pR q Q qR. by apply add_R_w_Sym. Defined.
+  Proof. by apply/op_R; first by apply/add_R_sym. Defined.
 
+  Lemma add_R_w_Sym : forall P p, RelParam_wW_Sym P p -> forall Q q, RelParam_wW_Sym Q q ->
+                                                    RelParam_wW_Sym (addPol' P Q) (addpol p q).
+  Proof. move=> p P pR q Q qR. by apply add_R_w. Defined.
 
-  Definition eqbPol' : Pol -> Pol -> Type := fun P Q => (CPol.eqbP eqbC P Q).
-  Definition eqbPol : Pol_norm -> Pol_norm -> Type := eqbPol'.
-  Definition eqbpol : pol -> pol -> Type := fun p q => (p == q).
+  (* inform trocq of how to transfer across is_true _ ?*)
+  Definition eqbPol'w : Pol -> Pol -> bool := fun P Q => (CPol.eqbP eqbC P Q).
+  Definition eqbPol' : Pol -> Pol -> Type := eqbPol'w.
+  Definition eqbPolw : Pol_norm -> Pol_norm -> bool := eqbPol'w.
+  Definition eqbPol : Pol_norm -> Pol_norm -> Type := eqbPol'w.
+  Definition eqbpolw : pol -> pol -> bool := fun p q => (p == q).
+  Definition eqbpol : pol -> pol -> Type := eqbpolw.
   Hypothesis inj_vm : injective vm.
 
-  Definition eqb_R : forall P p, RelParam_w P p ->
-                            forall Q q, RelParam_w Q q ->
-                                   Hierarchy.Param11.Rel (eqbPol P Q) (eqbpol p q).
+  Definition eqb_Rw : forall p P, RelParam_w_Sym p P ->
+                            forall q Q , RelParam_w_Sym q Q ->
+                                   Hierarchy.Param11.Rel (eqbpolw p q) (eqbPolw P Q).
   Proof.
   move=> P p /(eqb_R inj_vm is_normC_0 is_normC_1 eqbCsound eqbCcomplete CtoR_0) H Q q.
-  move=> /H; rewrite /eqbpol/eqbPol=> ->.
+  move=> /H; rewrite /eqbpol/eqbPol/eqbpolw/eqbPolw=> ->.
   exact: id_Param11.
   Defined.
 
-  Definition eqb_R_sym : forall p P, RelParam_w_Sym p P ->
+  Definition eqb_R : forall p P, RelParam_w_Sym p P ->
                             forall q Q , RelParam_w_Sym q Q ->
-                                   Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q).
-  Proof.
-  move=> p P pR q Q qR.
-  by apply Param11_sym; apply eqb_R.
-  Defined.
+                                   Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q) := eqb_Rw.
+
+  Definition eqb_R_sym : forall P p, RelParam_w P p ->
+                            forall Q q, RelParam_w Q q ->
+                                   Hierarchy.Param11.Rel (eqbPol P Q) (eqbpol p q).
+  Proof. by move=> p P pR q Q qR; by apply Param11_sym; apply eqb_R. Defined.
 
   Definition eqb_R_w : forall (p : pol) P, RelParam_wW p P ->
                             forall q (Q : Pol), RelParam_wW q Q ->
                                    Hierarchy.Param11.Rel (eqbpol p q) (eqbPol' P Q).
-  Proof. move=> p P r q Q qR.
-  case: r=> P_norm []pP_normR []<- norm_Pnorm.
-  case: qR=> Q_norm []qQ_normR []<- norm_Qnorm.
-  by apply eqb_R_sym.
-  Defined.
+  Proof. by apply (pred_R eqb_Rw). Qed.
+
 
   Definition eqb_R_w_Sym : forall  P (p : pol), RelParam_wW_Sym P p ->
                             forall (Q : Pol) q, RelParam_wW_Sym Q q ->
