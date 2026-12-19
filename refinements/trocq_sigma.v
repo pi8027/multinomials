@@ -5,6 +5,7 @@ From mathcomp Require Import ssreflect ssrbool ssrfun eqtype choice.
 From mathcomp Require Import rings_modules_and_algebras.
 From mathcomp Require Import monalg.
 From mathcomp Require Import cring_base cring_refinements.
+From mathcomp Require Import trocq_ext.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -184,51 +185,18 @@ Proof.
 apply Param44_sym; apply RelParam_w.
 Defined.
 
-(* TODO Tomas: generalize this scheme *)
-Definition graph_of_coercion : Pol_norm -> Pol -> Type :=
-  (fun P Q => (Pol_of_Pol_norm P = Q) * is_norm Q)%type.
-
-Definition m := Pol_of_Pol_norm.
-Lemma mR (a : Pol_norm) (b : Pol) (eq : m a = b) : graph_of_coercion a b.
-Proof.
-split; first by exact: eq.
-by apply: (transport is_norm eq); apply /normP.
-Defined.
-
-Definition Rm (a : Pol_norm) (b : Pol) (r : graph_of_coercion a b) : m a = b :=
-  (transport _ r.1 erefl).
-
-Definition mRRmK (a : Pol_norm) (b : Pol) (r : graph_of_coercion a b) :
-           mR (Rm r) = r.
-Proof.
-rewrite /Rm.
-case: r=> eq b_norm/=; congr pair; last by apply eq_irrelevance.
-by case: _ / eq.
-Defined.
-
-Lemma com : Pol -> Pol_norm.
-Proof.
-move=> P.
-case: (boolP (is_norm P))=> [normP|normPN].
-- exact: (mkPol normP).
-- by apply (mkPol (norm0P eqbC is_normC_0)).
-Defined.
-
-Lemma Rcom (a : Pol) (b : Pol_norm) (r : sym_rel graph_of_coercion a b): com a = b.
-Proof.
-rewrite /com; case: r=> eq.
-case: _ / eq=> b_norm.
-refine (match boolP (is_norm b) with AltTrue b => _ | AltFalse b => _ end).
-- by apply Pol_norm_inj.
-- by rewrite b_norm in b.
-Defined.
-
+Definition zeroP' : Pol := (CPol.zeroP zeroC).
 Definition RelPolW : Hierarchy.Param42b.Rel Pol_norm Pol.
 Proof.
-unshelve econstructor.
-exact: graph_of_coercion.
-apply (Map4.BuildHas m mR Rm mRRmK).
-apply: (Map2b.BuildHas _ _ _ com Rcom).
+unshelve apply: Rsub.
+exact: Pol_of_Pol_norm.
+exact: is_norm.
+exact: mkPol.
+exact: zeroP'.
+exact: normP.
+by [].
+exact: Pol_norm_inj.
+by [].
 Defined.
 
 Definition RelPolW_Sym : Hierarchy.Param2b4.Rel Pol Pol_norm.
@@ -245,7 +213,6 @@ Proof. by apply Param2b4_sym; apply RelParam_wW_Sym. Qed.
 
 Section operations.
 
-  Definition zeroP' : Pol := (CPol.zeroP zeroC).
 
   Lemma zeroP : Pol_norm.
   Proof. apply: (@mkPol zeroP' _). by rewrite /zeroP'. Defined.
