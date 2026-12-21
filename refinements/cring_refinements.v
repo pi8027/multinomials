@@ -13,7 +13,7 @@ Set Uniform Inductive Parameters.
 
 Local Open Scope ring_scope.
 
-Import GRing.Theory.
+Import GRing.Theory CMonalg.
 
 Local Arguments Pos.add : simpl never.
 
@@ -260,14 +260,6 @@ Definition spec : t C -> {malg R[cmonom I]} := spec' 1.
 Definition t_R (p : {malg R[cmonom I]}) (P : t C) : Type :=
   (spec P = p) * is_norm P.
 
-Let eqbPsym : {in is_norm &, symmetric eqbP}.
-Proof.
-elim=> [c|i j P IHP Q IHQ] [c'|i' j' P' Q']//=.
-  by move=> ? ?; rewrite -!eqbCE//.
-move=> /and3P[_ HP HQ] /and3P[_ HP' HQ'].
-by rewrite (Pos.eqb_sym i) (Pos.eqb_sym j) IHP// IHQ.
-Qed.
-
 Let lt_msupp_eval s s' k P : Pos.lt s s' ->
   k \in msupp (spec' s' P) -> k (vm s) = 0%N.
 Proof.
@@ -295,14 +287,14 @@ Qed.
 Let div_eval_small s s' P : Pos.lt s s' -> divfgm (ucm (vm s)) (spec' s' P) = 0.
 Proof.
 move=> ltss'; apply/big1_seq => k /andP[] /[swap] /(lt_msupp_eval ltss').
-by move=> + /dvdcmPleq /(_ (vm s)) => ->; rewrite cmUU.
+by move=> + /dvdmPleq /(_ (vm s)) => ->; rewrite cmUU.
 Qed.
 
 Let mod_eval_small s s' P : Pos.lt s s' ->
   modfgm (ucm (vm s)) (spec' s' P) = spec' s' P.
 Proof.
 move=> ltss'.
-by rewrite [RHS](divfgm_eq (ucm (vm s))) div_eval_small// mul0r add0r.
+by rewrite [RHS](divfgm_eq (ucm (vm s))) div_eval_small// mulr0 add0r.
 Qed.
 
 Let div_eval_PinjX_small s s' i j P Q :
@@ -310,7 +302,7 @@ Let div_eval_PinjX_small s s' i j P Q :
   divfgm (ucm (vm s)) (spec' s' (PinjX i j P Q)) = 0.
 Proof.
 move=> ltss'; apply/big1_seq => k /andP[] /[swap] /(lt_msupp_eval_PinjX ltss').
-by move=> + /dvdcmPleq /(_ (vm s)) => ->; rewrite cmUU.
+by move=> + /dvdmPleq /(_ (vm s)) => ->; rewrite cmUU.
 Qed.
 
 Let mod_eval_PinjX_small s s' i j P Q :
@@ -318,7 +310,7 @@ Let mod_eval_PinjX_small s s' i j P Q :
   modfgm (ucm (vm s)) (spec' s' (PinjX i j P Q)) = spec' s' (PinjX i j P Q).
 Proof.
 move=> ltss'.
-by rewrite [RHS](divfgm_eq (ucm (vm s))) div_eval_PinjX_small// mul0r add0r.
+by rewrite [RHS](divfgm_eq (ucm (vm s))) div_eval_PinjX_small// mulr0 add0r.
 Qed.
 
 Let div_eval_PinjX s i j P Q :
@@ -338,14 +330,14 @@ Proof.
 rewrite /= expUn expr1n raddfD/= modfgmMr add0r.
 rewrite [RHS](divfgm_eq (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j))).
 have [j' ->] := Pos2Nat.is_succ j.
-rewrite {1}[in RHS]expmnS divfgMm div_eval_small; first lia.
-by rewrite raddf0 mul0r add0r.
+rewrite {2}[in RHS]expmnS divfgMm div_eval_small; first lia.
+by rewrite raddf0 mulr0 add0r.
 Qed.
 
 Let norm_aux_neq0 s P : is_norm_aux P -> is_norm P -> spec' s P != 0.
 Proof.
 elim: P s => /=[c s + Hc|i j P IHP Q _ s].
-  by rewrite -eqbCE// CtoR_0  -malgC0E; apply/contra_neq => /malgC_inj ?.
+  by rewrite -eqbCE// CtoR_0 -malgC0E; apply/contra_neq => /malgC_inj ?.
 rewrite [is_norm _]/= => Haux /and3P[HPaux HP HQ]; apply/eqP.
 move=> /(f_equal (divfgm (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j)))).
 by rewrite div_eval_PinjX raddf0; apply/eqP/IHP.
@@ -355,7 +347,7 @@ Let norm_aux_mod_neq0 s P :
   is_norm_aux P -> is_norm P -> modfgm (ucm (vm s)) (spec' s P) != 0.
 Proof.
 elim: P s => [/= c s + Hc|i j P IHP Q _ s].
-  rewrite -eqbCE// CtoR_0 modfgmU dvdcm1 cm1_eq1 -malgC0E.
+  rewrite -eqbCE// CtoR_0 modfgmU dvdm1 cm1_eq1 -malgC0E.
   by apply/contra_neq => /malgC_inj.
 rewrite /is_norm_aux -/eq_op [is_norm _]/=.
 case: eqVneq => [-> /= Q_neq0|i_neq1 _] /and3P[HPaux HP HQ]; last first.
@@ -374,13 +366,12 @@ by rewrite div_eval_PinjX raddf0; apply/eqP/norm_aux_neq0.
 Qed.
 
 Let eqb_R_aux s c P :
-  is_normC c -> is_norm P -> (CtoR c)%:MP = spec' s P -> eqbP P (Pc c).
+  is_normC c -> is_norm P -> (CtoR c)%:MP = spec' s P -> eqbP (Pc c) P.
 Proof.
-case: P => [/=c' Hc Hc' /malgC_inj /esym /eqP|i j P Q Hc].
-  by rewrite eqbCE.
+case: P => [/=c' Hc Hc' /malgC_inj /eqP|i j P Q Hc]; first by rewrite eqbCE.
 rewrite [is_norm _]/= => /and3P[HPaux HP HQ].
 move=> /(f_equal (divfgm (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j)))).
-rewrite div_eval_PinjX divfgmU dvdcm1; have [j' ->] := Pos2Nat.is_succ j.
+rewrite div_eval_PinjX divfgmU dvdm1; have [j' ->] := Pos2Nat.is_succ j.
 case: ifP => [/cmP /(_ (vm (Pos.pred (i + s))))|_].
   by rewrite cmX cmUU muln1 cm1.
 by move/esym/eqP; rewrite -[_ == _]negbK norm_aux_neq0.
@@ -391,13 +382,11 @@ Lemma eqb_R :
 Proof.
 move=> _ P [<- normP] _ P' [<- normP']; rewrite /spec.
 apply/eqP/idP; last first.
-  elim: P P' xH normP normP' => [c|i j P IHP Q IHQ].
-    by move=> []//= c' s Hc Hc'; rewrite -eqbCE// => /eqP ?; congr _%:MP.
-  move=> []// i' j' P' Q' s//= /and3P[_ HP HQ] /and3P[_ HP' HQ'].
-  move=> /and4P[/Pos.eqb_spec<- /Pos.eqb_spec<- PP' QQ'].
-  by congr (_ * _ + _); [ exact/IHP | exact/IHQ ].
+  elim: P P' xH {normP normP'} => [c|i j P IHP Q IHQ] [c'|i' j' P' Q'] s //=.
+    by move=> /eqbCsound->.
+  by move=> /and4P[/Pos.eqb_eq<- /Pos.eqb_eq<- /IHP<- /IHQ<-].
 elim: P P' xH normP normP' => [c P'|i j P IHP Q IHQ [c'|i' j' P' Q']] s.
-- by move=> ? ?; rewrite eqbPsym// => /eqb_R_aux; apply.
+- by move=> ? ? /eqb_R_aux; apply.
 - by move=> ? ? /esym/eqb_R_aux; apply.
 rewrite [is_norm _]/= => /and3P[HPaux HP HQ].
 rewrite [is_norm _]/= => /and3P[HP'aux HP' HQ'] Heq.
