@@ -73,11 +73,6 @@ Proof.
 by move=> ? ?; apply/(NCPol.eqbPcorrect eqbCcorrect)/specK.
 Qed.
 
-Definition RelParam : Pol_norm -> pol -> Type.
-move=> P p.
-by apply (RelParam norm_implem fgK gf_can).
-Defined.
-
 Lemma Pol_norm_inj : forall (P1 P2 : Pol_norm), (Pol_of_Pol_norm P1) = (Pol_of_Pol_norm P2) -> P1 = P2.
 Proof.
 move=> []P1 pnorm1 []P2 pnorm2 /= Peq.
@@ -85,9 +80,9 @@ case: _  /Peq pnorm2=> pnorm2.
 by congr mkPol; apply bool_irrelevance.
 Qed.
 
-Definition RelParam_w : Hierarchy.Param44.Rel pol Pol_norm.
+Definition RelParam : Hierarchy.Param44.Rel pol Pol_norm.
 Proof.
-unshelve apply: trocq_scheme.RelParam_w.
+unshelve apply: trocq_scheme.RelParam.
 exact: implem.
 exact: spec.
 exact: norm_implem.
@@ -95,8 +90,8 @@ exact: fgK.
 exact: gf_can.
 Defined.
 
-Definition RelParam_w_Sym : Hierarchy.Param44.Rel Pol_norm pol.
-Proof. apply Param44_sym; apply RelParam_w. Defined.
+Definition RelParam_Sym : Hierarchy.Param44.Rel Pol_norm pol.
+Proof. apply Param44_sym; apply RelParam. Defined.
 
 Definition eqbPol'w : Pol -> Pol -> bool := fun P Q => (NCPol.eqbP eqbC P Q).
 Definition eqbPol' : Pol -> Pol -> Type := eqbPol'w.
@@ -129,9 +124,9 @@ Proof. apply Param42b_sym. apply RelParam_wW. Defined.
 
 Section operations.
 
-  Definition zero_R : RelParam_w zero_pol zeroP.
+  Definition zero_R : RelParam zero_pol zeroP.
   Proof. by apply /zero_R. Qed.
-  Definition zero_RR : RelParam_w_Sym zeroP zero_pol := zero_R.
+  Definition zero_RR : RelParam_Sym zeroP zero_pol := zero_R.
 
   Definition zero_R_w : RelParam_wW zero_pol zeroP'.
   Proof. by eexists; split; first exact: zero_R. Defined.
@@ -139,17 +134,16 @@ Section operations.
   Definition zero_RR_w_Sym : RelParam_wW_Sym zeroP' zero_pol.
   Proof. by eexists; split; first exact: zero_RR. Defined.
 
-
   Definition addPol' : Pol -> Pol -> Pol := NCPol.addP eqbC zeroC addC.
   Definition addPol : Pol_norm -> Pol_norm -> Pol_norm := addPol (normDP is_normC_0 is_normC_D).
   Definition addpol : pol -> pol -> pol := fun p q => p + q.
 
-  Lemma add_R : forall p P, RelParam_w p P -> forall q Q, RelParam_w q Q ->
-                                                    RelParam_w (addpol p q) (addPol P Q).
+  Lemma add_R : forall p P, RelParam p P -> forall q Q, RelParam q Q ->
+                                                    RelParam (addpol p q) (addPol P Q).
   Proof. by move=> P p pR Q q qR; apply add_R. Defined.
 
-  Definition add_R_sym : forall p P, RelParam_w_Sym P p -> forall Q q, RelParam_w_Sym Q q ->
-                                                  RelParam_w_Sym (addPol P Q) (addpol p q).
+  Definition add_R_sym : forall p P, RelParam_Sym P p -> forall Q q, RelParam_Sym Q q ->
+                                                  RelParam_Sym (addPol P Q) (addpol p q).
   Proof. by move=> P p pR Q q qR; apply add_R. Defined.
 
   Lemma add_R_w : forall p P, RelParam_wW p P -> forall q Q, RelParam_wW q Q ->
@@ -160,8 +154,8 @@ Section operations.
                                                     RelParam_wW_Sym (addPol' P Q) (addpol p q).
   Proof. move=> p P pR q Q qR. by apply add_R_w. Defined.
 
-  Definition eqb_R : forall p P, RelParam_w p P ->
-                            forall q Q , RelParam_w q Q ->
+  Definition eqb_R : forall p P, RelParam p P ->
+                            forall q Q , RelParam q Q ->
                                    Hierarchy.Param11.Rel (eqbpol p q) (eqbPol P Q).
   Proof.
   apply eqb_Rw.
@@ -183,8 +177,8 @@ Section operations.
     by rewrite (@eqbCcorrect (RtoC (CtoR zeroC)) zeroC _) // CtoRK.
   Qed.
 
-  Definition eqb_R_sym : forall P p, RelParam_w_Sym P p ->
-                            forall Q q, RelParam_w_Sym Q q ->
+  Definition eqb_R_sym : forall P p, RelParam_Sym P p ->
+                            forall Q q, RelParam_Sym Q q ->
                                    Hierarchy.Param11.Rel (eqbPol P Q) (eqbpol p q).
   Proof. by move=> p P pR q Q qR; by apply Param11_sym; apply eqb_R. Defined.
 
@@ -199,8 +193,8 @@ Section operations.
                                    Hierarchy.Param11.Rel (eqbPol' P Q) (eqbpol p q).
   Proof. by move=> P p r Q q qR; apply Param11_sym; apply eqb_R_w. Defined.
 
-  Trocq Use RelParam_w.
-  Trocq Use RelParam_w_Sym.
+  Trocq Use RelParam.
+  Trocq Use RelParam_Sym.
   (* circunventing weakening *)
   Definition weird' : Hierarchy.Param01.Rel pol Pol := RelParam_wW.
   Definition weird'' : Hierarchy.Param2a0.Rel pol Pol := RelParam_wW.
