@@ -39,7 +39,7 @@ Definition dvdm m1 m2 : bool := prefix m1 m2.
 Definition divm m1 m2 : fmonom I :=
   if dvdm m2 m1 then FMonom (drop (size m2) m1) else m1.
 
-Lemma dvdmE m1 m2 : dvdm m1 m2 = (mmul m1 (divm m2 m1) == m2).
+Lemma dvdmE m1 m2 : dvdm m1 m2 = (mulm m1 (divm m2 m1) == m2).
 Proof.
 apply/idP/eqP => [dvdm|He]; last first.
   by apply/prefixP; exists (divm m2 m1); rewrite -[in LHS]He fmM.
@@ -47,7 +47,7 @@ apply/val_inj; rewrite /= fmM /divm dvdm/=.
 by move: dvdm => /prefixP[{}m2->]; rewrite drop_cat ltnn subnn drop0.
 Qed.
 
-Lemma dvdmP {m1 m2} : reflect (exists m, mmul m1 m = m2) (dvdm m1 m2).
+Lemma dvdmP {m1 m2} : reflect (exists m, mulm m1 m = m2) (dvdm m1 m2).
 Proof.
 apply/(iffP idP) => [|[m <-]].
   by rewrite dvdmE => /eqP<-; exists (divm m2 m1).
@@ -57,21 +57,21 @@ Qed.
 Lemma dvdmm : reflexive dvdm.
 Proof. exact: prefix_refl. Qed.
 
-Lemma dvd1m m : dvdm mone m.
+Lemma dvd1m m : dvdm onem m.
 Proof. by rewrite /dvdm fm1 prefix0s. Qed.
 
-Lemma dvdm1 m : (dvdm m mone) = (m == mone).
+Lemma dvdm1 m : (dvdm m onem) = (m == onem).
 Proof. by rewrite /dvdm -val_eqE/= fm1 prefixs0. Qed.
 
-Lemma dvdm_mulr d m1 m2 : dvdm d m1 -> dvdm d (mmul m1 m2).
+Lemma dvdm_mulr d m1 m2 : dvdm d m1 -> dvdm d (mulm m1 m2).
 Proof. by rewrite /dvdm fmM; apply: prefix_catl. Qed.
 
-Lemma mulKm m1 m2 : divm (mmul m1 m2) m1 = m2.
+Lemma mulKm m1 m2 : divm (mulm m1 m2) m1 = m2.
 Proof.
 by rewrite /divm /dvdm fmM prefix_prefix drop_cat ltnn subnn drop0 fmK.
 Qed.
 
-Lemma divKm m1 m2 : dvdm m1 m2 -> mmul m1 (divm m2 m1) = m2.
+Lemma divKm m1 m2 : dvdm m1 m2 -> mulm m1 (divm m2 m1) = m2.
 Proof.
 move=> /dvdmP[{}m2 <-].
 by rewrite /divm /dvdm fmM prefix_prefix drop_cat ltnn subnn drop0 fmK.
@@ -136,10 +136,16 @@ Proof.
 by rewrite (modfgmEw msuppU_le) big_mkcond big_seq_fset1 mcoeffUU if_neg.
 Qed.
 
+Lemma modfgm_id g : {in msupp g, forall k, ~~ dvdm m k} -> modfgm g = g.
+Proof.
+move=> Hsupp; rewrite [LHS]big_mkcond/= [RHS]monalgE.
+by apply/eq_big_seq => k kg; rewrite (Hsupp _ kg).
+Qed.
+
 End MalgNmod.
 
 Lemma mcoeff_div (G : nmodType) (m1 m2 : fmonom I) (g : {malg G[fmonom I]}) :
-  (divfgm m1 g)@_m2 = g@_(mmul m1 m2).
+  (divfgm m1 g)@_m2 = g@_(mulm m1 m2).
 Proof.
 rewrite raddf_sum/=; have [m_in_g|m_nin_g] := msuppP g; last first.
   apply/big1_seq => /= _ /andP[/dvdmP[m <-]] m_in_g; rewrite mcoeffU mulKm.
@@ -166,7 +172,7 @@ by rewrite mcoeffU; case: eqP hk mi => //<- /[!ig]/= ->.
 Qed.
 
 Lemma divfgMm (G : nmodType) (m1 m2 : fmonom I) (g : {malg G[fmonom I]}) :
-  divfgm (mmul m1 m2) g = divfgm m2 (divfgm m1 g).
+  divfgm (mulm m1 m2) g = divfgm m2 (divfgm m1 g).
 Proof. by apply/malgP => /= m; rewrite !mcoeff_div mulmA. Qed.
 
 Section MalgSemiRing.
@@ -177,21 +183,21 @@ Implicit Types (g : {malg R[fmonom I]}).
 
 Lemma mulKfgm m g : divfgm m (<< m >> * g) = g.
 Proof.
-rewrite [_ * _]fgmulUg raddf_sum/= [RHS]monalgE; apply/eq_bigr => k _.
+rewrite mulUfg raddf_sum/= [RHS]monalgE; apply/eq_bigr => k _.
 by rewrite mul1r divfgmU dvdm_mulr ?dvdmm// mulKm.
 Qed.
 
 Lemma modfgmMr m g : modfgm m (<< m >> * g) = 0.
 Proof.
-rewrite [_ * _]fgmulUg raddf_sum/=.
-by apply/big1_fset => /= k kg _; rewrite mul1r modfgmU dvdm_mulr ?dvdmm.
+rewrite mulUfg raddf_sum/=; apply/big1_fset => /= k kg _.
+by rewrite mul1r modfgmU dvdm_mulr ?dvdmm.
 Qed.
 
 Lemma divfgm_eq m g : g = << m >> * divfgm m g + modfgm m g.
 Proof.
 rewrite /divfgm /modfgm mulr_sumr big_mkcond [r in _ + r]big_mkcond.
 rewrite -big_split/= [LHS]monalgE; apply/eq_bigr=> k _.
-by case: ifP; rewrite (addr0, add0r)// [_ * _]fgmulUU mul1r => /divKm->.
+by case: ifP; rewrite (addr0, add0r)// mulfgUU mul1r => /divKm->.
 Qed.
 
 End MalgSemiRing.
@@ -204,7 +210,7 @@ End NCMonalg.
 (*************************************)
 Module CMonalg.
 
-Notation divm := divcm.
+Abbreviation divm := divcm.
 
 Section CMonalg.
 
@@ -220,46 +226,46 @@ apply/(iffP idP) => [dvd i|?]; last exact/allP.
 by case: finsuppP (allP dvd i) => // _ ->.
 Qed.
 
-Lemma dvdmE m1 m2 : dvdm m1 m2 = (mmul (divm m2 m1) m1 == m2).
+Lemma dvdmE m1 m2 : dvdm m1 m2 = (mulm (divm m2 m1) m1 == m2).
 Proof.
-apply/dvdmPleq/cmP => [+ i|+ i] => /(_ i); rewrite mulcmE divcmE.
+apply/dvdmPleq/cmP => [+ i|+ i] => /(_ i); rewrite cmM divcmE.
   exact/subnK.
 apply/contra_eqT; rewrite -ltnNge => /[dup] /ltnW /eqP ->.
 by rewrite add0n ltn_neqAle eq_sym => /andP[].
 Qed.
 
-Lemma dvdmP {m1 m2} : reflect (exists m, mmul m1 m = m2) (dvdm m1 m2).
+Lemma dvdmP {m1 m2} : reflect (exists m, mulm m1 m = m2) (dvdm m1 m2).
 Proof.
 apply/(iffP idP).
   by rewrite dvdmE => /eqP<-; exists (divm m2 m1); rewrite mulmC.
-by move=> [m <-]; apply/dvdmPleq => i; rewrite mulcmE leq_addr.
+by move=> [m <-]; apply/dvdmPleq => i; rewrite cmM leq_addr.
 Qed.
 
 Lemma dvdmm : reflexive dvdm.
 Proof. by move=> m; apply/dvdmPleq. Qed.
 
-Lemma dvd1m m : dvdm mone m.
+Lemma dvd1m m : dvdm onem m.
 Proof. by apply/dvdmP; exists m; rewrite mul1m. Qed.
 
-Lemma dvdm1 m : (dvdm m mone) = (m == mone).
+Lemma dvdm1 m : (dvdm m onem) = (m == onem).
 Proof.
 apply/idP/eqP => [dvd|->]; last exact/dvdmm.
 by apply/eqP/cmP => i; move: (dvdmPleq dvd i); rewrite cm1 leqn0 => /eqP.
 Qed.
 
-Lemma dvdm_mull d m1 m2 : dvdm d m2 -> dvdm d (mmul m1 m2).
+Lemma dvdm_mull d m1 m2 : dvdm d m2 -> dvdm d (mulm m1 m2).
 Proof.
 move=> dvd; apply/dvdmPleq => i.
-by apply/(leq_trans (dvdmPleq dvd i)); rewrite mulcmE leq_addl.
+by apply/(leq_trans (dvdmPleq dvd i)); rewrite cmM leq_addl.
 Qed.
 
-Lemma dvdm_mulr d m1 m2 : dvdm d m1 -> dvdm d (mmul m1 m2).
+Lemma dvdm_mulr d m1 m2 : dvdm d m1 -> dvdm d (mulm m1 m2).
 Proof. by rewrite mulmC; apply/dvdm_mull. Qed.
 
-Lemma divKm m1 m2 : dvdm m1 m2 -> mmul m1 (divm m2 m1) = m2.
+Lemma divKm m1 m2 : dvdm m1 m2 -> mulm m1 (divm m2 m1) = m2.
 Proof. by move=> /dvdmP[{}m2 <-]; rewrite mulKcm. Qed.
 
-Lemma divmK m1 m2 : dvdm m1 m2 -> mmul (divm m2 m1) m1 = m2.
+Lemma divmK m1 m2 : dvdm m1 m2 -> mulm (divm m2 m1) m1 = m2.
 Proof. by move=> /divKm; rewrite mulmC. Qed.
 
 Section MalgNmod.
@@ -324,7 +330,7 @@ Qed.
 End MalgNmod.
 
 Lemma mcoeff_div (G : nmodType) (m1 m2 : cmonom I) (g : {malg G[cmonom I]}) :
-  (divfgm m1 g)@_m2 = g@_(mmul m1 m2).
+  (divfgm m1 g)@_m2 = g@_(mulm m1 m2).
 Proof.
 rewrite raddf_sum/=; have [m_in_g|m_nin_g] := msuppP g; last first.
   apply/big1_seq => /= _ /andP[/dvdmP[m <-]] m_in_g; rewrite mcoeffU mulKcm.
@@ -336,7 +342,7 @@ by have [->|//] := m =P _; rewrite eqxx.
 Qed.
 
 Lemma divfgMm (G : nmodType) (m1 m2 : cmonom I) (g : {malg G[cmonom I]}) :
-  divfgm (mmul m1 m2) g = divfgm m2 (divfgm m1 g).
+  divfgm (mulm m1 m2) g = divfgm m2 (divfgm m1 g).
 Proof. by apply/malgP => /= m; rewrite !mcoeff_div mulmA. Qed.
 
 Section MalgSemiRing.
@@ -347,7 +353,7 @@ Implicit Types (g : {malg R[cmonom I]}).
 
 Lemma mulKfgm m g : divfgm m (<< m >> * g) = g.
 Proof.
-rewrite [_ * _]fgmulUg raddf_sum/= [RHS]monalgE; apply/eq_bigr => k _.
+rewrite mulUfg raddf_sum/= [RHS]monalgE; apply/eq_bigr => k _.
 by rewrite mul1r divfgmU dvdm_mulr ?dvdmm// mulKcm.
 Qed.
 
@@ -356,8 +362,8 @@ Proof. by rewrite commU mulKfgm. Qed.
 
 Lemma modfgmMr m g : modfgm m (<< m >> * g) = 0.
 Proof.
-rewrite [_ * _]fgmulUg raddf_sum/=.
-by apply/big1_fset => /= k kg _; rewrite mul1r modfgmU dvdm_mulr ?dvdmm.
+rewrite mulUfg raddf_sum/=; apply/big1_fset => /= k kg _.
+by rewrite mul1r modfgmU dvdm_mulr ?dvdmm.
 Qed.
 
 Lemma modfgmMl m g : modfgm m (g * << m >>) = 0.
@@ -367,7 +373,7 @@ Lemma divfgm_eq m g : g = << m >> * divfgm m g + modfgm m g.
 Proof.
 rewrite /divfgm /modfgm mulr_sumr big_mkcond [r in _ + r]big_mkcond.
 rewrite -big_split/= [LHS]monalgE; apply/eq_bigr=> k _.
-by case: ifP; rewrite (addr0, add0r)// [_ * _]fgmulUU mul1r => /divKm->.
+by case: ifP; rewrite (addr0, add0r)// mulfgUU mul1r => /divKm->.
 Qed.
 
 End MalgSemiRing.

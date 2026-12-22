@@ -46,14 +46,14 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
 (* Commutative polynomials *)
-Notation CPol := (CPol.t C).
-Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation zeroCP := (@CPol.zeroP C zeroC).
-Notation oneCP := (@CPol.oneP C oneC).
-Notation addCP := (@CPol.addP C eqbC zeroC addC).
-Notation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation is_normCP := (@CPol.is_norm C is_normC eqbC zeroC).
-Notation specCP := (@CPol.spec cI cvm C R CtoR).
+Abbreviation CPol := (CPol.t C).
+Abbreviation eqbCP := (@CPol.eqbP C eqbC).
+Abbreviation zeroCP := (@CPol.zeroP C zeroC).
+Abbreviation oneCP := (@CPol.oneP C oneC).
+Abbreviation addCP := (@CPol.addP C eqbC zeroC addC).
+Abbreviation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation is_normCP := (@CPol.is_norm C is_normC eqbC zeroC).
+Abbreviation specCP := (@CPol.spec cI cvm C R CtoR).
 
 Let norm0CP := CPol.norm0P eqbC is_normC_0.
 Let norm1CP := CPol.norm1P eqbC zeroC is_normC_1.
@@ -79,17 +79,17 @@ Let specCP_M : {morph specCP : p q / mulCP p q >-> p * q}.
 Proof. exact/CPol.spec_M. Qed.
 
 (* Non-commutative polynomials over commutative polynomials *)
-Notation Pol := (NCPol.t (CPol.t C)).
-Notation eqbP := (@NCPol.eqbP CPol eqbCP).
-Notation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
-Notation mkCXi := (fun i => @NCPol.Pc CPol (@CPol.mkXi C zeroC oneC i)).
-Notation mkNCXi := (@NCPol.mkXi CPol zeroCP oneCP).
-Notation zeroP := (@NCPol.zeroP CPol zeroCP).
-Notation oneP := (@NCPol.oneP CPol oneCP).
-Notation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation is_norm := (@NCPol.is_norm CPol is_normCP eqbCP zeroCP).
+Abbreviation Pol := (NCPol.t (CPol.t C)).
+Abbreviation eqbP := (@NCPol.eqbP CPol eqbCP).
+Abbreviation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
+Abbreviation mkCXi := (fun i => @NCPol.Pc CPol (@CPol.mkXi C zeroC oneC i)).
+Abbreviation mkNCXi := (@NCPol.mkXi CPol zeroCP oneCP).
+Abbreviation zeroP := (@NCPol.zeroP CPol zeroCP).
+Abbreviation oneP := (@NCPol.oneP CPol oneCP).
+Abbreviation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
+Abbreviation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation is_norm := (@NCPol.is_norm CPol is_normCP eqbCP zeroCP).
 
 Lemma eqbCE : forall c, is_normC c -> forall c', is_normC c' ->
   (CtoR c == CtoR c') = eqbC c c'.
@@ -179,14 +179,14 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
 (* Commutative polynomials *)
-Notation CPol := (CPol.t C).
-Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation zeroCP := (@CPol.zeroP C zeroC).
-Notation oneCP := (@CPol.oneP C oneC).
-Notation addCP := (@CPol.addP C eqbC zeroC addC).
-Notation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation is_normCP := (@CPol.is_norm C is_normC eqbC zeroC).
-Notation specCP := (@CPol.spec cI cvm C R CtoR).
+Abbreviation CPol := (CPol.t C).
+Abbreviation eqbCP := (@CPol.eqbP C eqbC).
+Abbreviation zeroCP := (@CPol.zeroP C zeroC).
+Abbreviation oneCP := (@CPol.oneP C oneC).
+Abbreviation addCP := (@CPol.addP C eqbC zeroC addC).
+Abbreviation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation is_normCP := (@CPol.is_norm C is_normC eqbC zeroC).
+Abbreviation specCP := (@CPol.spec cI cvm C R CtoR).
 
 Let norm0CP := CPol.norm0P eqbC is_normC_0.
 Let norm1CP := CPol.norm1P eqbC zeroC is_normC_1.
@@ -206,14 +206,14 @@ Let specCP_M : {morph specCP : p q / mulCP p q >-> p * q}.
 Proof. exact/CPol.spec_M. Qed.
 
 (* Non-commutative polynomials over commutative polynomials *)
-Notation Pol := (NCPol.t (CPol.t C)).
-Notation eqbP := (@NCPol.eqbP CPol eqbCP).
-Notation mkCXi := (fun i => @NCPol.Pc CPol (@CPol.mkXi C zeroC oneC i)).
-Notation mkNCXi := (@NCPol.mkXi CPol zeroCP oneCP).
-Notation is_norm := (@NCPol.is_norm CPol is_normCP eqbCP zeroCP).
+Abbreviation Pol := (NCPol.t (CPol.t C)).
+Abbreviation eqbP := (@NCPol.eqbP CPol eqbCP).
+Abbreviation mkCXi := (fun i => @NCPol.Pc CPol (@CPol.mkXi C zeroC oneC i)).
+Abbreviation mkNCXi := (@NCPol.mkXi CPol zeroCP oneCP).
+Abbreviation is_norm := (@NCPol.is_norm CPol is_normCP eqbCP zeroCP).
 
-Notation spec := (@spec cI cvm ncI ncvm C R CtoR).
-Notation t_R := (@t_R cI cvm ncI ncvm C is_normC eqbC zeroC R CtoR).
+Abbreviation spec := (@spec cI cvm ncI ncvm C R CtoR).
+Abbreviation t_R := (@t_R cI cvm ncI ncvm C is_normC eqbC zeroC R CtoR).
 
 Let oneCneq0 : ~~ eqbC oneC zeroC.
 Proof.
@@ -227,7 +227,7 @@ Let eqb_R (cvm_inj : injective cvm) (ncvm_inj : injective ncvm) :=
 (* Here we need to assume the coefficient semiring C/R to be non-trivial.     *)
 (* We might be able to remove this assumption by redefining [mkXi] (using     *)
 (* [mkPinjX]), but we probably don't want C/R to be a trivial ring anyway.    *)
-Lemma ncvar_R i : t_R << (fmu (ncvm i), mone) >> (mkNCXi i).
+Lemma ncvar_R i : t_R << (ufm (ncvm i), onem) >> (mkNCXi i).
 Proof.
 split; last exact/NCPol.is_normW/NCPol.norm_mkXi.
 rewrite /Mixed.spec [NCPol.spec _ _ _]NCPol.eval_mkXi//=.
@@ -237,7 +237,7 @@ apply/malgP; case=> m1 m2.
 by rewrite muncurryE/= !mcoeffU raddfMn/= mcoeffU/= -mulrnA mulnb andbC.
 Qed.
 
-Lemma cvar_R i : t_R << (mone, ucm (cvm i)) >> (mkCXi i).
+Lemma cvar_R i : t_R << (onem, ucm (cvm i)) >> (mkCXi i).
 Proof.
 split; last by rewrite /is_norm/= oneCneq0 is_normC_0 is_normC_1.
 rewrite /Mixed.spec /NCPol.spec /NCPol.evalP/=.
@@ -302,12 +302,12 @@ Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 Let eqbCE := eqbCE eqbCsound eqbCcomplete.
 
 (* Commutative polynomials *)
-Notation CPol := (CPol.t C).
-Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation zeroCP := (@CPol.zeroP C zeroC).
-Notation oppCP := (@CPol.oppP C oppC).
-Notation is_normCP := (@CPol.is_norm C is_normC eqbC zeroC).
-Notation specCP := (@CPol.spec cI cvm C R CtoR).
+Abbreviation CPol := (CPol.t C).
+Abbreviation eqbCP := (@CPol.eqbP C eqbC).
+Abbreviation zeroCP := (@CPol.zeroP C zeroC).
+Abbreviation oppCP := (@CPol.oppP C oppC).
+Abbreviation is_normCP := (@CPol.is_norm C is_normC eqbC zeroC).
+Abbreviation specCP := (@CPol.spec cI cvm C R CtoR).
 
 Let normNCP : {in is_normCP, forall P, is_normCP (oppCP P)}.
 Proof.
@@ -319,14 +319,14 @@ Let specCP_N : {morph specCP : p / oppCP p >-> - p}.
 Proof. exact/CPol.spec_N. Qed.
 
 (* Non-commutative polynomials over commutative polynomials *)
-Notation Pol := (NCPol.t (CPol.t C)).
-Notation eqbP := (@NCPol.eqbP CPol eqbCP).
-Notation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
-Notation oppP := (@NCPol.oppP CPol oppCP).
-Notation is_norm := (@NCPol.is_norm CPol is_normCP eqbCP zeroCP).
+Abbreviation Pol := (NCPol.t (CPol.t C)).
+Abbreviation eqbP := (@NCPol.eqbP CPol eqbCP).
+Abbreviation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
+Abbreviation oppP := (@NCPol.oppP CPol oppCP).
+Abbreviation is_norm := (@NCPol.is_norm CPol is_normCP eqbCP zeroCP).
 
-Notation spec := (@spec cI cvm ncI ncvm C R CtoR).
-Notation t_R := (@t_R cI cvm ncI ncvm C is_normC eqbC zeroC R CtoR).
+Abbreviation spec := (@spec cI cvm ncI ncvm C R CtoR).
+Abbreviation t_R := (@t_R cI cvm ncI ncvm C is_normC eqbC zeroC R CtoR).
 
 Lemma spec_N : {morph spec : p / oppP p >-> - p}.
 Proof. by move=> ?; rewrite /spec NCPol.spec_N// raddfN. Qed.

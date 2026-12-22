@@ -68,8 +68,8 @@ Section OpsDef.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
-Notation t := (t C).
-Notation eqbP := (eqbP eqbC).
+Abbreviation t := (t C).
+Abbreviation eqbP := (eqbP eqbC).
 
 Implicit Types (P Q : t).
 
@@ -191,19 +191,19 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
 
-Notation t := (t C).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkPX := (@mkPX C eqbC zeroC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation addCP := (@addCP C addC).
-Notation addPX := (@addPX C eqbC zeroC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
-Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation t := (t C).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation mkPX := (@mkPX C eqbC zeroC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation addCP := (@addCP C addC).
+Abbreviation addPX := (@addPX C eqbC zeroC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
+Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 
 Implicit Types (P Q : t).
 
@@ -315,9 +315,9 @@ Context (C : Type) (eqbC : C -> C -> bool) (oppC : C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 
-Notation t := (t C).
-Notation oppP := (@oppP C oppC).
-Notation evalP := (@evalP C R CtoR vm).
+Abbreviation t := (t C).
+Abbreviation oppP := (@oppP C oppC).
+Abbreviation evalP := (@evalP C R CtoR vm).
 
 Lemma evalNP P : evalP (oppP P) = - evalP P.
 Proof.

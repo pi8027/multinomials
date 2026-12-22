@@ -146,24 +146,24 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm : forall x i, GRing.comm x (vm i)).
 
-Notation t := (t C).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkPinjS := (@mkPinjS C).
-Notation mkPinjX := (@mkPinjX C eqbC zeroC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation addPC := (@addPC C addC).
-Notation addPX := (@addPX C eqbC zeroC).
-Notation addPIX := (@addPIX C eqbC zeroC addC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulPC := (@mulPC C eqbC zeroC oneC mulC).
-Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Notation mulPI := (@mulPI C eqbC zeroC oneC mulC).
-Notation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Notation evalP := (evalP CtoR vm +%R *%R (@GRing.exp R)).
+Abbreviation t := (t C).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation mkPinjS := (@mkPinjS C).
+Abbreviation mkPinjX := (@mkPinjX C eqbC zeroC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation addPC := (@addPC C addC).
+Abbreviation addPX := (@addPX C eqbC zeroC).
+Abbreviation addPIX := (@addPIX C eqbC zeroC addC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulPC := (@mulPC C eqbC zeroC oneC mulC).
+Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
+Abbreviation mulPI := (@mulPI C eqbC zeroC oneC mulC).
+Abbreviation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (evalP CtoR vm).
 
 Implicit Types (s : positive) (P Q : t).
 
@@ -178,7 +178,7 @@ Definition eval :=
   @RingSyntax.eval C R 0 1 +%R *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
     CtoR vm.
 
-Lemma eval_norm_aux s e : evalP s (norm e) = eval_aux s e.
+Lemma eval_norm_aux s e : PtoR s (norm e) = eval_aux s e.
 Proof.
 elim: e => //=.
 - by move=> ? <- ? <-; rewrite evalDP.
@@ -187,7 +187,7 @@ elim: e => //=.
 by move=> ?; rewrite eval_mkXi.
 Qed.
 
-Lemma eval_norm e : evalP 1 (norm e) = eval e.
+Lemma eval_norm e : PtoR 1 (norm e) = eval e.
 Proof.
 rewrite eval_norm_aux; elim: e => //=.
 - by move=> ? -> ? ->.
@@ -197,7 +197,7 @@ by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by move/(congr_eval vm eqbCsound 1); rewrite 2!eval_norm. Qed.
+Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
 
 End CSemiRing.
 
@@ -234,15 +234,15 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (vm_comm : forall x i, GRing.comm x (vm i)).
 
-Notation t := (t C).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation oppP := (@oppP C oppC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Notation evalP := (evalP CtoR vm +%R *%R (@GRing.exp R)).
+Abbreviation t := (t C).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation oppP := (@oppP C oppC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (evalP CtoR vm).
 
 Arguments CPol.evalP : simpl never.
 
@@ -256,7 +256,7 @@ Definition eval_aux s :=
 Definition eval :=
   @RingSyntax.eval C R 0 1 +%R *%R -%R (fun x n => x ^+ N.to_nat n) CtoR vm.
 
-Lemma eval_norm_aux s e : evalP s (norm e) = eval_aux s e.
+Lemma eval_norm_aux s e : PtoR s (norm e) = eval_aux s e.
 Proof.
 elim: e => //=.
 - by move=> ? <- ? <-; rewrite evalDP.
@@ -266,7 +266,7 @@ elim: e => //=.
 by move=> ?; rewrite eval_mkXi.
 Qed.
 
-Lemma eval_norm e : evalP 1 (norm e) = eval e.
+Lemma eval_norm e : PtoR 1 (norm e) = eval e.
 Proof.
 rewrite eval_norm_aux; elim: e => //=.
 - by move=> ? -> ? ->.
@@ -277,7 +277,7 @@ by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by move/(congr_eval vm eqbCsound 1); rewrite 2!eval_norm. Qed.
+Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
 
 End CRing.
 
@@ -314,20 +314,20 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
 
-Notation t := (t C).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkPX := (@mkPX C eqbC zeroC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation addCP := (@addCP C addC).
-Notation addPX := (@addPX C eqbC zeroC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
-Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Notation evalP := (@evalP C R CtoR vm).
+Abbreviation t := (t C).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation mkPX := (@mkPX C eqbC zeroC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation addCP := (@addCP C addC).
+Abbreviation addPX := (@addPX C eqbC zeroC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
+Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (@evalP C R CtoR vm).
 
 Implicit Types (P Q : t).
 
@@ -338,7 +338,7 @@ Definition eval :=
   @RingSyntax.eval C R 0 1 +%R *%R (fun=> 0) (fun x n => x ^+ N.to_nat n)
     CtoR vm.
 
-Lemma eval_norm e : evalP (norm e) = eval e.
+Lemma eval_norm e : PtoR (norm e) = eval e.
 Proof.
 elim: e => //.
 - by move=> /= ? <- ? <-; rewrite evalDP.
@@ -348,7 +348,7 @@ by move=> ?; rewrite eval_mkXi.
 Qed.
 
 Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by move/(congr_eval vm eqbCsound); rewrite 2!eval_norm. Qed.
+Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
 
 End NCSemiRing.
 
@@ -385,15 +385,15 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
 
-Notation t := (t C).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation oppP := (@oppP C oppC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Notation evalP := (@evalP C R CtoR vm).
+Abbreviation t := (t C).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation oppP := (@oppP C oppC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (@evalP C R CtoR vm).
 
 Implicit Types (P Q : t).
 
@@ -402,7 +402,7 @@ Definition norm := RingSyntax.eval zeroP oneP addP mulP oppP powPN (@Pc C) mkXi.
 Definition eval :=
       @RingSyntax.eval C R 0 1 +%R *%R -%R (fun x n => x ^+ N.to_nat n) CtoR vm.
 
-Lemma eval_norm e : evalP (norm e) = eval e.
+Lemma eval_norm e : PtoR (norm e) = eval e.
 Proof.
 elim: e => //.
 - by move=> /= ? <- ? <-; rewrite evalDP.
@@ -413,7 +413,7 @@ by move=> ?; rewrite eval_mkXi.
 Qed.
 
 Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by move/(congr_eval vm eqbCsound); rewrite 2!eval_norm. Qed.
+Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
 
 End NCRing.
 
@@ -450,26 +450,26 @@ Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vmR : forall x i, GRing.comm x (vmR i)).
 
 (* Commutative polynomials *)
-Notation Pol := (CPol.t C).
-Notation eqbP := (@CPol.eqbP C eqbC).
-Notation zeroP := (@CPol.zeroP C zeroC).
-Notation oneP := (@CPol.oneP C oneC).
-Notation addP := (@CPol.addP C eqbC zeroC addC).
-Notation mulP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation evalP := (@CPol.evalP C R CtoR vmR +%R *%R (@GRing.exp R) 1).
+Abbreviation Pol := (CPol.t C).
+Abbreviation eqbP := (@CPol.eqbP C eqbC).
+Abbreviation zeroP := (@CPol.zeroP C zeroC).
+Abbreviation oneP := (@CPol.oneP C oneC).
+Abbreviation addP := (@CPol.addP C eqbC zeroC addC).
+Abbreviation mulP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (@CPol.evalP C R CtoR vmR 1).
 
-Let evalDP := CPol.evalDP vmR eqbCsound CtoR_0 CtoR_D 1.
-Let evalMP := CPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vmR 1.
-Let congr_evalP := CPol.congr_eval vmR eqbCsound 1.
+Let PtoR_D := CPol.evalDP vmR eqbCsound CtoR_0 CtoR_D 1.
+Let PtoR_M := CPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vmR 1.
+Let eqbPsound := CPol.congr_eval vmR eqbCsound 1.
 
 (* Free semimodule *)
-Notation Mod := (Mod.t Pol).
-Notation eqbM := (@Mod.eqbM Pol eqbP).
-Notation zeroM := (@Mod.MO Pol).
-Notation mkXi := (@Mod.mkXi Pol oneP).
-Notation addM := (@Mod.addM Pol eqbP zeroP addP).
-Notation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
-Notation evalM := (@Mod.evalM Pol R U evalP vmU).
+Abbreviation Mod := (Mod.t Pol).
+Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
+Abbreviation zeroM := (@Mod.MO Pol).
+Abbreviation mkXi := (@Mod.mkXi Pol oneP).
+Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
+Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
+Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
 
 Implicit Types (P Q : Pol) (M : Mod).
 
@@ -482,7 +482,7 @@ Definition eval_aux s :=
     (fun c v => @CSemiRing.eval C R CtoR vmR c *: v)
     (fun i => vmU (Pos.pred (Pos.add i s))).
 
-Lemma eval_norm_aux s e : evalM s (norm e) = eval_aux s e.
+Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
 Proof.
 elim: e s => //= [e1 IHe1 e2 IHe2|e1 e2 IHe2|i] s.
 - by rewrite -IHe1 -IHe2 Mod.evalDM.
@@ -494,16 +494,14 @@ Definition eval :=
   @ModuleSyntax.eval (RingSyntax.t C) U 0 +%R (fun=> 0)
     (fun c v => @CSemiRing.eval C R CtoR vmR c *: v) vmU.
 
-Lemma eval_norm e : evalM 1 (norm e) = eval e.
+Lemma eval_norm e : MtoU 1 (norm e) = eval e.
 Proof.
 rewrite eval_norm_aux; elim: e => /= [|? -> ? ->||? ? ->|i]//=.
 by rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof.
-by rewrite -!eval_norm; apply/(Mod.congr_eval vmU) => c c' /congr_evalP.
-Qed.
+Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
 
 End CSemiModule.
 
@@ -540,29 +538,29 @@ Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vmR : forall x i, GRing.comm x (vmR i)).
 
 (* Commutative polynomials *)
-Notation Pol := (CPol.t C).
-Notation eqbP := (@CPol.eqbP C eqbC).
-Notation zeroP := (@CPol.zeroP C zeroC).
-Notation oneP := (@CPol.oneP C oneC).
-Notation oppP := (@CPol.oppP C oppC).
-Notation addP := (@CPol.addP C eqbC zeroC addC).
-Notation mulP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation evalP := (@CPol.evalP C R CtoR vmR +%R *%R (@GRing.exp R) 1).
+Abbreviation Pol := (CPol.t C).
+Abbreviation eqbP := (@CPol.eqbP C eqbC).
+Abbreviation zeroP := (@CPol.zeroP C zeroC).
+Abbreviation oneP := (@CPol.oneP C oneC).
+Abbreviation oppP := (@CPol.oppP C oppC).
+Abbreviation addP := (@CPol.addP C eqbC zeroC addC).
+Abbreviation mulP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (@CPol.evalP C R CtoR vmR 1).
 
-Let evalNP := CPol.evalNP vmR CtoR_N 1.
-Let evalDP := CPol.evalDP vmR eqbCsound CtoR_0 CtoR_D 1.
-Let evalMP := CPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vmR 1.
-Let congr_evalP := CPol.congr_eval vmR eqbCsound 1.
+Let PtoR_N := CPol.evalNP vmR CtoR_N 1.
+Let PtoR_D := CPol.evalDP vmR eqbCsound CtoR_0 CtoR_D 1.
+Let PtoR_M := CPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vmR 1.
+Let eqbPsound := CPol.congr_eval vmR eqbCsound 1.
 
 (* Free module *)
-Notation Mod := (Mod.t Pol).
-Notation eqbM := (@Mod.eqbM Pol eqbP).
-Notation zeroM := (@Mod.MO Pol).
-Notation mkXi := (@Mod.mkXi Pol oneP).
-Notation oppM := (@Mod.oppM Pol oppP).
-Notation addM := (@Mod.addM Pol eqbP zeroP addP).
-Notation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
-Notation evalM := (@Mod.evalM Pol R U evalP vmU).
+Abbreviation Mod := (Mod.t Pol).
+Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
+Abbreviation zeroM := (@Mod.MO Pol).
+Abbreviation mkXi := (@Mod.mkXi Pol oneP).
+Abbreviation oppM := (@Mod.oppM Pol oppP).
+Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
+Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
+Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
 
 Implicit Types (P Q : Pol) (M : Mod).
 
@@ -575,7 +573,7 @@ Definition eval_aux s :=
     (fun c v => @CRing.eval C R CtoR vmR c *: v)
     (fun i => vmU (Pos.pred (Pos.add i s))).
 
-Lemma eval_norm_aux s e : evalM s (norm e) = eval_aux s e.
+Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
 Proof.
 elim: e s => //= [e1 IHe1 e2 IHe2|e1 IHe1|e1 e2 IHe2|i] s.
 - by rewrite -IHe1 -IHe2 Mod.evalDM.
@@ -588,16 +586,14 @@ Definition eval :=
   @ModuleSyntax.eval (RingSyntax.t C) U 0 +%R -%R
     (fun c v => @CRing.eval C R CtoR vmR c *: v) vmU.
 
-Lemma eval_norm e : evalM 1 (norm e) = eval e.
+Lemma eval_norm e : MtoU 1 (norm e) = eval e.
 Proof.
 rewrite eval_norm_aux; elim: e => /= [|? -> ? ->|? ->|? ? ->|i]//=.
 by rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof.
-by rewrite -!eval_norm; apply/(Mod.congr_eval vmU) => c c' /congr_evalP.
-Qed.
+Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
 
 End CModule.
 
@@ -634,26 +630,26 @@ Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vmR i) (CtoR c)).
 
 (* Non-commutative polynomials *)
-Notation Pol := (NCPol.t C).
-Notation eqbP := (@NCPol.eqbP C eqbC).
-Notation zeroP := (@NCPol.zeroP C zeroC).
-Notation oneP := (@NCPol.oneP C oneC).
-Notation addP := (@NCPol.addP C eqbC zeroC addC).
-Notation mulP := (@NCPol.mulP C eqbC zeroC oneC addC mulC).
-Notation evalP := (@NCPol.evalP C R CtoR vmR).
+Abbreviation Pol := (NCPol.t C).
+Abbreviation eqbP := (@NCPol.eqbP C eqbC).
+Abbreviation zeroP := (@NCPol.zeroP C zeroC).
+Abbreviation oneP := (@NCPol.oneP C oneC).
+Abbreviation addP := (@NCPol.addP C eqbC zeroC addC).
+Abbreviation mulP := (@NCPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (@NCPol.evalP C R CtoR vmR).
 
-Let evalDP := NCPol.evalDP vmR eqbCsound CtoR_0 CtoR_D.
-Let evalMP := NCPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vm_CtoR.
-Let congr_evalP := NCPol.congr_eval vmR eqbCsound.
+Let PtoR_D := NCPol.evalDP vmR eqbCsound CtoR_0 CtoR_D.
+Let PtoR_M := NCPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vm_CtoR.
+Let eqbPsound := NCPol.congr_eval vmR eqbCsound.
 
 (* Free semimodule *)
-Notation Mod := (Mod.t Pol).
-Notation eqbM := (@Mod.eqbM Pol eqbP).
-Notation zeroM := (@Mod.MO Pol).
-Notation mkXi := (@Mod.mkXi Pol oneP).
-Notation addM := (@Mod.addM Pol eqbP zeroP addP).
-Notation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
-Notation evalM := (@Mod.evalM Pol R U evalP vmU).
+Abbreviation Mod := (Mod.t Pol).
+Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
+Abbreviation zeroM := (@Mod.MO Pol).
+Abbreviation mkXi := (@Mod.mkXi Pol oneP).
+Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
+Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
+Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
 
 Implicit Types (P Q : Pol) (M : Mod).
 
@@ -666,7 +662,7 @@ Definition eval_aux s :=
     (fun c v => @NCSemiRing.eval C R CtoR vmR c *: v)
     (fun i => vmU (Pos.pred (Pos.add i s))).
 
-Lemma eval_norm_aux s e : evalM s (norm e) = eval_aux s e.
+Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
 Proof.
 elim: e s => //= [e1 IHe1 e2 IHe2|e1 e2 IHe2|i] s.
 - by rewrite -IHe1 -IHe2 Mod.evalDM.
@@ -678,16 +674,14 @@ Definition eval :=
   @ModuleSyntax.eval (RingSyntax.t C) U 0 +%R (fun=> 0)
     (fun c v => @NCSemiRing.eval C R CtoR vmR c *: v) vmU.
 
-Lemma eval_norm e : evalM 1 (norm e) = eval e.
+Lemma eval_norm e : MtoU 1 (norm e) = eval e.
 Proof.
 rewrite eval_norm_aux; elim: e => /= [|? -> ? ->||? ? ->|i]//=.
 by rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof.
-by rewrite -!eval_norm; apply/(Mod.congr_eval vmU) => c c' /congr_evalP.
-Qed.
+Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
 
 End NCSemiModule.
 
@@ -724,29 +718,29 @@ Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vmR i) (CtoR c)).
 
 (* Non-commutative polynomials *)
-Notation Pol := (NCPol.t C).
-Notation eqbP := (@NCPol.eqbP C eqbC).
-Notation zeroP := (@NCPol.zeroP C zeroC).
-Notation oneP := (@NCPol.oneP C oneC).
-Notation oppP := (@NCPol.oppP C oppC).
-Notation addP := (@NCPol.addP C eqbC zeroC addC).
-Notation mulP := (@NCPol.mulP C eqbC zeroC oneC addC mulC).
-Notation evalP := (@NCPol.evalP C R CtoR vmR).
+Abbreviation Pol := (NCPol.t C).
+Abbreviation eqbP := (@NCPol.eqbP C eqbC).
+Abbreviation zeroP := (@NCPol.zeroP C zeroC).
+Abbreviation oneP := (@NCPol.oneP C oneC).
+Abbreviation oppP := (@NCPol.oppP C oppC).
+Abbreviation addP := (@NCPol.addP C eqbC zeroC addC).
+Abbreviation mulP := (@NCPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation PtoR := (@NCPol.evalP C R CtoR vmR).
 
-Let evalNP := NCPol.evalNP vmR CtoR_N.
-Let evalDP := NCPol.evalDP vmR eqbCsound CtoR_0 CtoR_D.
-Let evalMP := NCPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vm_CtoR.
-Let congr_evalP := NCPol.congr_eval vmR eqbCsound.
+Let PtoR_N := NCPol.evalNP vmR CtoR_N.
+Let PtoR_D := NCPol.evalDP vmR eqbCsound CtoR_0 CtoR_D.
+Let PtoR_M := NCPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vm_CtoR.
+Let eqbPsound := NCPol.congr_eval vmR eqbCsound.
 
 (* Free module *)
-Notation Mod := (Mod.t Pol).
-Notation eqbM := (@Mod.eqbM Pol eqbP).
-Notation zeroM := (@Mod.MO Pol).
-Notation mkXi := (@Mod.mkXi Pol oneP).
-Notation oppM := (@Mod.oppM Pol oppP).
-Notation addM := (@Mod.addM Pol eqbP zeroP addP).
-Notation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
-Notation evalM := (@Mod.evalM Pol R U evalP vmU).
+Abbreviation Mod := (Mod.t Pol).
+Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
+Abbreviation zeroM := (@Mod.MO Pol).
+Abbreviation mkXi := (@Mod.mkXi Pol oneP).
+Abbreviation oppM := (@Mod.oppM Pol oppP).
+Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
+Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
+Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
 
 Implicit Types (P Q : Pol) (M : Mod).
 
@@ -759,7 +753,7 @@ Definition eval_aux s :=
     (fun c v => @NCRing.eval C R CtoR vmR c *: v)
     (fun i => vmU (Pos.pred (Pos.add i s))).
 
-Lemma eval_norm_aux s e : evalM s (norm e) = eval_aux s e.
+Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
 Proof.
 elim: e s => //= [e1 IHe1 e2 IHe2|e1 IHe1|e1 e2 IHe2|i] s.
 - by rewrite -IHe1 -IHe2 Mod.evalDM.
@@ -772,16 +766,14 @@ Definition eval :=
   @ModuleSyntax.eval (RingSyntax.t C) U 0 +%R -%R
     (fun c v => @NCRing.eval C R CtoR vmR c *: v) vmU.
 
-Lemma eval_norm e : evalM 1 (norm e) = eval e.
+Lemma eval_norm e : MtoU 1 (norm e) = eval e.
 Proof.
 rewrite eval_norm_aux; elim: e => /= [|? -> ? ->|? ->|? ? ->|i]//=.
 by rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof.
-by rewrite -!eval_norm; apply/(Mod.congr_eval vmU) => c c' /congr_evalP.
-Qed.
+Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
 
 End NCModule.
 
@@ -816,93 +808,59 @@ Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
+Let CtoA := GRing.in_alg A \o CtoR.
+Let eqbCsound' c c' : eqbC c c' -> CtoA c = CtoA c'.
+Proof. by rewrite /CtoA/= => /eqbCsound->. Qed.
+Let CtoA_0 : CtoA zeroC = 0. Proof. by rewrite /CtoA/= CtoR_0 scale0r. Qed.
+Let CtoA_1 : CtoA oneC = 1.  Proof. by rewrite /CtoA/= CtoR_1 scale1r. Qed.
+Let CtoA_D : {morph CtoA : x y / addC x y >-> x + y}.
+Proof. by move=> ? ?; rewrite /CtoA/= CtoR_D scalerDl. Qed.
+Let CtoA_M : {morph CtoA : x y / mulC x y >-> x * y}.
+Proof. by move=> ? ?; rewrite /CtoA/= CtoR_M mulr_algl scalerA. Qed.
+
 (* Commutative polynomials *)
-Notation CPol := (CPol.t C).
-Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation zeroCP := (@CPol.zeroP C zeroC).
-Notation oneCP := (@CPol.oneP C oneC).
-Notation addCP := (@CPol.addP C eqbC zeroC addC).
-Notation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation evalCP := (@CPol.evalP C R CtoR vmR +%R *%R (@GRing.exp R) 1).
+Abbreviation CPol := (CPol.t C).
+Abbreviation eqbCP := (@CPol.eqbP C eqbC).
+Abbreviation zeroCP := (@CPol.zeroP C zeroC).
+Abbreviation oneCP := (@CPol.oneP C oneC).
+Abbreviation addCP := (@CPol.addP C eqbC zeroC addC).
+Abbreviation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation CPtoR := (@CPol.evalP C R CtoR vmR 1).
 
-(* Non-commutative polynomials over commutative polynomials *)
-Notation Pol := (NCPol.t CPol).
-Notation eqbNP := (@NCPol.eqbP CPol eqbCP).
-Notation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
-Notation mkNXi := (@NCPol.mkXi CPol zeroCP oneCP).
-Notation zeroNP := (@NCPol.zeroP CPol zeroCP).
-Notation oneNP := (@NCPol.oneP CPol oneCP).
-Notation addNP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulCNP := (@NCPol.mulCP CPol eqbCP zeroCP oneCP mulCP).
-Notation mulNP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation powNPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation evalNP := (@NCPol.evalP CPol A (fun e => (evalCP e)%:A) vmA).
+Let commAR (x : R) (y : A) : GRing.comm y x%:A.
+Proof. exact/commr_sym/comm_alg. Qed.
 
-Implicit Types (P Q : Pol).
+Let eqbCPsound (P Q : CPol) : eqbCP P Q -> (CPtoR P)%:A = (CPtoR Q)%:A :> A.
+Proof. by move=> /CPol.congr_eval ->. Qed.
 
-Let eqbCPeq (P Q : CPol) : eqbCP P Q -> evalCP P = evalCP Q.
-Proof. exact: CPol.congr_eval. Qed.
+Abbreviation CPtoA := (@CPol.evalP C A CtoA (vmR \; *:%R^~ 1) 1).
 
-Lemma evalCPE (P : CPol) :
-  (evalCP P)%:A =
-  CPol.evalP (fun c => (CtoR c)%:A) (fun i => (vmR i)%:A)
-    +%R *%R (@GRing.exp A) 1 P.
+Lemma CPtoAE (P : CPol) : CPtoA P = (CPtoR P)%:A.
 Proof.
 elim: P xH => //= i j P IHP Q IHQ s.
-by rewrite -!in_algE rmorphD rmorphM rmorphXn/= IHP IHQ.
+by rewrite -in_algE rmorphD rmorphM rmorphXn/=; congr (_ * _ + _).
 Qed.
 
-Lemma evalCMP (P Q : CPol) :
-  (evalCP (mulCP P Q))%:A = (evalCP P * evalCP Q)%:A :> A.
-Proof.
-rewrite -!in_algE rmorphM/= 3!evalCPE CPol.evalMP//=.
-- by move=> ? ? /eqbCsound->.
-- by rewrite CtoR_0 scale0r.
-- by rewrite CtoR_1 scale1r.
-- by move=> ? ?; rewrite CtoR_D scalerDl.
-- by move=> ? ?; rewrite CtoR_M -scalerA mulr_algl.
-by move=> ? ?; rewrite /GRing.comm -scalerAl -scalerAr mul1r mulr1.
-Qed.
+Let CPtoR_D : {morph GRing.in_alg A \o CPtoR : x y / addCP x y >-> x + y}.
+Proof. by move=> ? ? /=; rewrite -!CPtoAE CPol.evalDP. Qed.
 
-Lemma evalDP P Q : evalNP (addNP P Q) = evalNP P + evalNP Q.
-Proof.
-apply/NCPol.evalDP => //.
-- by move => c c' /eqbCPeq->.
-- by rewrite CPol.eval0P// scale0r.
-by move=> ? ?; rewrite CPol.evalDP // scalerDl.
-Qed.
+Let CPtoR_M : {morph GRing.in_alg A \o CPtoR : x y / mulCP x y >-> x * y}.
+Proof. by move=> ? ? /=; rewrite -!CPtoAE CPol.evalMP /=. Qed.
 
-Lemma evalMCP (P : CPol) Q : evalNP (mulCNP P Q) = evalCP P *: evalNP Q.
-Proof.
-rewrite NCPol.evalMCP ?mulr_algl//.
-- by move=> c c' /eqbCPeq->.
-- by rewrite CPol.eval0P// scale0r.
-- by rewrite CPol.eval1P// scale1r.
-- by move=> ? ?; rewrite evalCMP -in_algE rmorphM.
-by move=> ? ?; rewrite /GRing.comm -scalerAr mulr1 mulr_algl.
-Qed.
+(* Non-commutative polynomials over commutative polynomials *)
+Abbreviation Pol := (NCPol.t CPol).
+Abbreviation eqbNP := (@NCPol.eqbP CPol eqbCP).
+Abbreviation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
+Abbreviation mkNXi := (@NCPol.mkXi CPol zeroCP oneCP).
+Abbreviation zeroNP := (@NCPol.zeroP CPol zeroCP).
+Abbreviation oneNP := (@NCPol.oneP CPol oneCP).
+Abbreviation addNP := (@NCPol.addP CPol eqbCP zeroCP addCP).
+Abbreviation mulCNP := (@NCPol.mulCP CPol eqbCP zeroCP oneCP mulCP).
+Abbreviation mulNP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation powNPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation NPtoA := (@NCPol.evalP CPol A (fun e => (CPtoR e)%:A) vmA).
 
-Lemma evalMP P Q : evalNP (mulNP P Q) = evalNP P * evalNP Q.
-Proof.
-apply/NCPol.evalMP => //.
-- by move=> c c' /eqbCPeq->.
-- by rewrite CPol.eval0P// scale0r.
-- by rewrite CPol.eval1P// scale1r.
-- by move=> ? ?; rewrite CPol.evalDP// scalerDl.
-- by move=> ? ?; rewrite evalCMP -in_algE rmorphM.
-by move=> ? ?; rewrite /GRing.comm -scalerAr mulr1 mulr_algl.
-Qed.
-
-Lemma evalXPN P n : evalNP (powNPN P n) = evalNP P ^+ N.to_nat n.
-Proof.
-rewrite NCPol.evalXPN //=.
-- by move=> c c' /eqbCPeq->.
-- by rewrite CPol.eval0P// scale0r.
-- by rewrite CPol.eval1P// scale1r.
-- by move=> ? ?; rewrite CPol.evalDP// scalerDl.
-- by move=> ? ?; rewrite evalCMP -in_algE rmorphM.
-by move=> ? ?; rewrite /GRing.comm -scalerAr mulr1 mulr_algl.
-Qed.
+Implicit Types (P Q : Pol).
 
 Definition norm :=
   @AlgebraSyntax.eval (RingSyntax.t C) Pol
@@ -915,39 +873,25 @@ Definition eval :=
     0 1 +%R *%R (fun=> 0) (fun c a => @CSemiRing.eval C R CtoR vmR c *: a)
     (fun x n => x ^+ N.to_nat n) vmA.
 
-Lemma eval_norm e : evalNP (norm e) = eval e.
+Lemma eval_norm e : NPtoA (norm e) = eval e.
 Proof.
-elim: e => //=.
-- by rewrite NCPol.eval0P// CPol.eval0P// scale0r.
-- by rewrite NCPol.eval1P// CPol.eval1P// scale1r.
-- by move=> ? <- ? <-; rewrite evalDP.
-- by move=> ? <- ? <-; rewrite evalMP.
-- by rewrite NCPol.eval0P// CPol.eval0P// scale0r.
-- move=> e ? <-; rewrite evalMCP -mulr_algl evalCPE CSemiRing.eval_norm//.
-  + by move=> ? ? /eqbCsound->.
-  + by rewrite CtoR_0 scale0r.
-  + by rewrite CtoR_1 scale1r.
-  + by move=> ? ?; rewrite CtoR_D scalerDl.
-  + by move=> ? ?; rewrite CtoR_M -scalerA mulr_algl.
-  + by move=> ? ?; rewrite /GRing.comm -scalerAl -scalerAr mul1r mulr1.
-  rewrite -[RHS]mulr_algl; congr *%R.
-  elim: e => //=[||? -> ? ->|? -> ? ->|_ _|? -> ?].
+elim: e => //= [? <- ? <-|? <- ? <-| e ? <-|? <- ?|?].
+- exact: NCPol.evalDP.
+- exact: NCPol.evalMP.
+- rewrite NCPol.evalMCP// -CPtoAE -[RHS]mulr_algl CSemiRing.eval_norm//=.
+  congr *%R; elim: e => //=[||? -> ? ->|? -> ? ->|_ _|? -> ?].
   + by rewrite scale0r.
   + by rewrite scale1r.
   + by rewrite scalerDl.
   + by rewrite -[RHS]in_algE rmorphM.
   + by rewrite scale0r.
   by rewrite -[RHS]in_algE rmorphXn.
-- by move=> ? <- ?; rewrite evalXPN.
-move=> ?.
+- exact: NCPol.evalXPN.
 by rewrite NCPol.eval_mkXi// (CPol.eval0P, CPol.eval1P)// (scale0r, scale1r).
 Qed.
 
 Lemma sound lhs rhs : eqbNP (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof.
-rewrite -!eval_norm => /(NCPol.congr_eval vmA); apply.
-by move=> c c' /(CPol.congr_eval vmR eqbCsound) ->.
-Qed.
+Proof. by rewrite -!eval_norm; apply/NCPol.congr_eval. Qed.
 
 End SemiAlgebra.
 
@@ -981,29 +925,60 @@ Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
+Let CtoA := GRing.in_alg A \o CtoR.
+Let eqbCsound' c c' : eqbC c c' -> CtoA c = CtoA c'.
+Proof. by rewrite /CtoA/= => /eqbCsound->. Qed.
+Let CtoA_0 : CtoA zeroC = 0. Proof. by rewrite /CtoA/= CtoR_0 scale0r. Qed.
+Let CtoA_1 : CtoA oneC = 1.  Proof. by rewrite /CtoA/= CtoR_1 scale1r. Qed.
+Let CtoA_N : {morph CtoA : x / oppC x >-> - x}.
+Proof. by move=> ?; rewrite /CtoA/= CtoR_N scaleNr. Qed.
+Let CtoA_D : {morph CtoA : x y / addC x y >-> x + y}.
+Proof. by move=> ? ?; rewrite /CtoA/= CtoR_D scalerDl. Qed.
+Let CtoA_M : {morph CtoA : x y / mulC x y >-> x * y}.
+Proof. by move=> ? ?; rewrite /CtoA/= CtoR_M mulr_algl scalerA. Qed.
+
 (* Commutative polynomials *)
-Notation CPol := (CPol.t C).
-Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation zeroCP := (@CPol.zeroP C zeroC).
-Notation oneCP := (@CPol.oneP C oneC).
-Notation oppCP := (@CPol.oppP C oppC).
-Notation addCP := (@CPol.addP C eqbC zeroC addC).
-Notation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation evalCP := (@CPol.evalP C R CtoR vmR +%R *%R (@GRing.exp R) 1).
+Abbreviation CPol := (CPol.t C).
+Abbreviation eqbCP := (@CPol.eqbP C eqbC).
+Abbreviation zeroCP := (@CPol.zeroP C zeroC).
+Abbreviation oneCP := (@CPol.oneP C oneC).
+Abbreviation oppCP := (@CPol.oppP C oppC).
+Abbreviation addCP := (@CPol.addP C eqbC zeroC addC).
+Abbreviation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation CPtoR := (@CPol.evalP C R CtoR vmR 1).
+
+Let commAR (x : R) (y : A) : GRing.comm y x%:A.
+Proof. exact/commr_sym/comm_alg. Qed.
+
+Let eqbCPsound (P Q : CPol) : eqbCP P Q -> (CPtoR P)%:A = (CPtoR Q)%:A :> A.
+Proof. by move=> /CPol.congr_eval ->. Qed.
+
+Abbreviation CPtoA := (@CPol.evalP C A CtoA (vmR \; *:%R^~ 1) 1).
+
+Let CPtoAE := SemiAlgebra.CPtoAE CtoR vmR A.
+
+Let CPtoR_N : {morph GRing.in_alg A \o CPtoR : x / oppCP x >-> - x}.
+Proof. by move=> ? /=; rewrite -!CPtoAE CPol.evalNP. Qed.
+
+Let CPtoR_D : {morph GRing.in_alg A \o CPtoR : x y / addCP x y >-> x + y}.
+Proof. by move=> ? ? /=; rewrite -!CPtoAE CPol.evalDP. Qed.
+
+Let CPtoR_M : {morph GRing.in_alg A \o CPtoR : x y / mulCP x y >-> x * y}.
+Proof. by move=> ? ? /=; rewrite -!CPtoAE CPol.evalMP /=. Qed.
 
 (* Non-commutative polynomials over commutative polynomials *)
-Notation Pol := (NCPol.t CPol).
-Notation eqbNP := (@NCPol.eqbP CPol eqbCP).
-Notation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
-Notation mkNXi := (@NCPol.mkXi CPol zeroCP oneCP).
-Notation zeroNP := (@NCPol.zeroP CPol zeroCP).
-Notation oneNP := (@NCPol.oneP CPol oneCP).
-Notation oppNP := (@NCPol.oppP CPol oppCP).
-Notation addNP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulCNP := (@NCPol.mulCP CPol eqbCP zeroCP oneCP mulCP).
-Notation mulNP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation powNPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation evalNP := (@NCPol.evalP CPol A (fun e => (evalCP e)%:A) vmA).
+Abbreviation Pol := (NCPol.t CPol).
+Abbreviation eqbNP := (@NCPol.eqbP CPol eqbCP).
+Abbreviation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
+Abbreviation mkNXi := (@NCPol.mkXi CPol zeroCP oneCP).
+Abbreviation zeroNP := (@NCPol.zeroP CPol zeroCP).
+Abbreviation oneNP := (@NCPol.oneP CPol oneCP).
+Abbreviation oppNP := (@NCPol.oppP CPol oppCP).
+Abbreviation addNP := (@NCPol.addP CPol eqbCP zeroCP addCP).
+Abbreviation mulCNP := (@NCPol.mulCP CPol eqbCP zeroCP oneCP mulCP).
+Abbreviation mulNP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation powNPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation NPtoA := (@NCPol.evalP CPol A (fun e => (CPtoR e)%:A) vmA).
 
 Implicit Types (P Q : Pol).
 
@@ -1018,41 +993,26 @@ Definition eval :=
     0 1 +%R *%R -%R (fun c a => @CRing.eval C R CtoR vmR c *: a)
     (fun x n => x ^+ N.to_nat n) vmA.
 
-Lemma eval_norm e : evalNP (norm e) = eval e.
+Lemma eval_norm e : NPtoA (norm e) = eval e.
 Proof.
-elim: e => //=.
-- by rewrite NCPol.eval0P// CPol.eval0P// scale0r.
-- by rewrite NCPol.eval1P// CPol.eval1P// scale1r.
-- by move=> ? <- ? <-; rewrite SemiAlgebra.evalDP.
-- by move=> ? <- ? <-; rewrite SemiAlgebra.evalMP.
-- by move=> ? <-; rewrite NCPol.evalNP// => ?; rewrite CPol.evalNP// scaleNr.
-- move=> e ? <-; rewrite SemiAlgebra.evalMCP// -mulr_algl.
-  rewrite SemiAlgebra.evalCPE CRing.eval_norm//.
-  + by move=> ? ? /eqbCsound->.
-  + by rewrite CtoR_0 scale0r.
-  + by rewrite CtoR_1 scale1r.
-  + by move=> ?; rewrite CtoR_N scaleNr.
-  + by move=> ? ?; rewrite CtoR_D scalerDl.
-  + by move=> ? ?; rewrite CtoR_M -scalerA mulr_algl.
-  + by move=> ? ?; rewrite /GRing.comm -scalerAl -scalerAr mul1r mulr1.
-  rewrite -[RHS]mulr_algl; congr *%R.
-  elim: e => //=[||? -> ? ->|? -> ? ->|? ->|? -> ?].
+elim: e => //= [? <- ? <-|? <- ? <-|? <-|e ? <-|? <- ?|?].
+- exact: NCPol.evalDP.
+- exact: NCPol.evalMP.
+- exact: NCPol.evalNP.
+- rewrite NCPol.evalMCP// -CPtoAE -[RHS]mulr_algl CRing.eval_norm//=.
+  congr *%R; elim: e => //=[||? -> ? ->|? -> ? ->|? ->|? -> ?].
   + by rewrite scale0r.
   + by rewrite scale1r.
   + by rewrite scalerDl.
   + by rewrite -[RHS]in_algE rmorphM.
   + by rewrite scaleNr.
   by rewrite -[RHS]in_algE rmorphXn.
-- by move=> ? <- ?; rewrite SemiAlgebra.evalXPN.
-move=> ?.
+- exact: NCPol.evalXPN.
 by rewrite NCPol.eval_mkXi// (CPol.eval0P, CPol.eval1P)// (scale0r, scale1r).
 Qed.
 
 Lemma sound lhs rhs : eqbNP (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof.
-rewrite -!eval_norm => /(NCPol.congr_eval vmA); apply.
-by move=> c c' /(CPol.congr_eval vmR eqbCsound) ->.
-Qed.
+Proof. by rewrite -!eval_norm; apply/NCPol.congr_eval. Qed.
 
 End Algebra.
 
@@ -1210,27 +1170,25 @@ solve Ty LHS RHS G SubGL :-
   coq.unify-eq Ty {{ @GRing.BaseZmodule.sort lp:BaseZmodule }} ok,
   coq.unify-eq Ty {{ @GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
   coq.unify-eq Ty {{ @GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
-  Env = [
-      (flag.semi :- !, fail),
-      (semiring SemiRing :- !),
-      (zmodule Zmodule :- !),
-      (basezmodule BaseZmodule :- !),
-      (baseaddumagma BaseAddUMagma :- !),
-      (baseaddmagma BaseAddMagma :- !),
-      (build.zero {{ @RingSyntax.Zero Z }} :- !),
-      (build.one {{ @RingSyntax.One Z }} :- !),
-      (pi In1 In2\
-         build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
-      (pi In\ build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
-      (pi In1 In2\
-         build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
-      (pi In Out\ build.N-constant In Out :- !, fail),
-      (pi In\ build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
-      (pi In\ build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)], !,
-  (Env => quote LHS OutLHS VM), !,
-  (Env => quote RHS OutRHS VM), !,
+  ([(flag.semi :- !, fail),
+    (semiring SemiRing :- !),
+    (zmodule Zmodule :- !),
+    (basezmodule BaseZmodule :- !),
+    (baseaddumagma BaseAddUMagma :- !),
+    (baseaddmagma BaseAddMagma :- !),
+    (build.zero {{ @RingSyntax.Zero Z }} :- !),
+    (build.one {{ @RingSyntax.One Z }} :- !),
+    (pi In1 In2\
+       build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
+    (pi In\ build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
+    (pi In1 In2\
+       build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
+    (pi In Out\ build.N-constant In Out :- !, fail),
+    (pi In\ build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
+    (pi In\ build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)]
+    ==> quote LHS OutLHS VM, quote RHS OutRHS VM), !,
   varmap.close VM,
   varmap.list->vm Ty VM VM',
   if (coq.unify-eq Ty {{ GRing.ComPzRing.sort lp:ComRing }} ok)
@@ -1246,26 +1204,24 @@ solve Ty LHS RHS G SubGL :-
   coq.unify-eq Ty {{ @GRing.PzSemiRing.sort lp:SemiRing }} ok,
   coq.unify-eq Ty {{ @GRing.BaseAddUMagma.sort lp:BaseAddUMagma }} ok,
   coq.unify-eq Ty {{ @GRing.BaseAddMagma.sort lp:BaseAddMagma }} ok, !,
-  Env = [
-      (flag.semi :- !),
-      (semiring SemiRing :- !),
-      (pi In\ zmodule In :- !, fail),
-      (pi In\ basezmodule In :- !, fail),
-      (baseaddumagma BaseAddUMagma :- !),
-      (baseaddmagma BaseAddMagma :- !),
-      (build.zero {{ @RingSyntax.Zero N }} :- !),
-      (build.one {{ @RingSyntax.One N }} :- !),
-      (pi In1 In2\
-         build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
-      (pi In Out\ build.opp In Out :- !, fail),
-      (pi In1 In2\
-         build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
-      (pi In\ build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
-      (pi In\ build.variable In {{ @RingSyntax.Var N lp:In }} :- !)], !,
-  (Env => quote LHS OutLHS VM), !,
-  (Env => quote RHS OutRHS VM), !,
+  ([(flag.semi :- !),
+    (semiring SemiRing :- !),
+    (pi In\ zmodule In :- !, fail),
+    (pi In\ basezmodule In :- !, fail),
+    (baseaddumagma BaseAddUMagma :- !),
+    (baseaddmagma BaseAddMagma :- !),
+    (build.zero {{ @RingSyntax.Zero N }} :- !),
+    (build.one {{ @RingSyntax.One N }} :- !),
+    (pi In1 In2\
+       build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
+    (pi In Out\ build.opp In Out :- !, fail),
+    (pi In1 In2\
+       build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
+    (pi In\ build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
+    (pi In\ build.variable In {{ @RingSyntax.Var N lp:In }} :- !)]
+    ==> quote LHS OutLHS VM, quote RHS OutRHS VM), !,
   varmap.close VM,
   varmap.list->vm Ty VM VM',
   if (coq.unify-eq Ty {{ GRing.ComPzSemiRing.sort lp:ComSemiRing }} ok)
@@ -1356,45 +1312,43 @@ solve Ty LHS RHS G SubGL :-
   coq.unify-eq ScTy {{ @GRing.BaseAddUMagma.sort lp:ScBaseAddUMagma }} ok,
   coq.unify-eq ScTy {{ @GRing.BaseAddMagma.sort lp:ScBaseAddMagma }} ok,
   !,
-  Env = [
-      (flag.semi :- !, fail),
-      (semialgebra SemiAlgebra :- !),
-      (lsemimodule LSemiModule :- !),
-      (semiring SemiRing :- !),
-      (basezmodule BaseZmodule :- !),
-      (baseaddumagma BaseAddUMagma :- !),
-      (baseaddmagma BaseAddMagma :- !),
-      (ring.semiring ScSemiRing :- !),
-      (ring.zmodule ScZmodule :- !),
-      (ring.basezmodule ScBaseZmodule :- !),
-      (ring.baseaddumagma ScBaseAddUMagma :- !),
-      (ring.baseaddmagma ScBaseAddMagma :- !),
-      (build.zero {{ @AlgebraSyntax.Zero (RingSyntax.t Z) }} :- !),
-      (build.one {{ @AlgebraSyntax.One (RingSyntax.t Z) }} :- !),
-      (pi In1 In2\
-         build.add In1 In2 {{ @AlgebraSyntax.Add (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         build.mul In1 In2 {{ @AlgebraSyntax.Mul (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
-      (pi In\ build.opp In {{ @AlgebraSyntax.Opp (RingSyntax.t Z) lp:In }} :- !),
-      (pi In1 In2\
-         build.scale In1 In2 {{ @AlgebraSyntax.Scale (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         build.pow In1 In2 {{ @AlgebraSyntax.Pow (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
-      (pi In\ build.variable In {{ @AlgebraSyntax.Var (RingSyntax.t Z) lp:In }} :- !),
-      (ring.build.zero {{ @RingSyntax.Zero Z }} :- !),
-      (ring.build.one {{ @RingSyntax.One Z }} :- !),
-      (pi In1 In2\
-         ring.build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         ring.build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
-      (pi In\ ring.build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
-      (pi In1 In2\
-         ring.build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
-      (pi In Out\ ring.build.N-constant In Out :- !, fail),
-      (pi In\ ring.build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
-      (pi In\ ring.build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)], !,
-  (Env => quote LHS OutLHS VMR VMA), !,
-  (Env => quote RHS OutRHS VMR VMA), !,
+  ([(flag.semi :- !, fail),
+    (semialgebra SemiAlgebra :- !),
+    (lsemimodule LSemiModule :- !),
+    (semiring SemiRing :- !),
+    (basezmodule BaseZmodule :- !),
+    (baseaddumagma BaseAddUMagma :- !),
+    (baseaddmagma BaseAddMagma :- !),
+    (ring.semiring ScSemiRing :- !),
+    (ring.zmodule ScZmodule :- !),
+    (ring.basezmodule ScBaseZmodule :- !),
+    (ring.baseaddumagma ScBaseAddUMagma :- !),
+    (ring.baseaddmagma ScBaseAddMagma :- !),
+    (build.zero {{ @AlgebraSyntax.Zero (RingSyntax.t Z) }} :- !),
+    (build.one {{ @AlgebraSyntax.One (RingSyntax.t Z) }} :- !),
+    (pi In1 In2\
+       build.add In1 In2 {{ @AlgebraSyntax.Add (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       build.mul In1 In2 {{ @AlgebraSyntax.Mul (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+    (pi In\ build.opp In {{ @AlgebraSyntax.Opp (RingSyntax.t Z) lp:In }} :- !),
+    (pi In1 In2\
+       build.scale In1 In2 {{ @AlgebraSyntax.Scale (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       build.pow In1 In2 {{ @AlgebraSyntax.Pow (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+    (pi In\ build.variable In {{ @AlgebraSyntax.Var (RingSyntax.t Z) lp:In }} :- !),
+    (ring.build.zero {{ @RingSyntax.Zero Z }} :- !),
+    (ring.build.one {{ @RingSyntax.One Z }} :- !),
+    (pi In1 In2\
+       ring.build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       ring.build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
+    (pi In\ ring.build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
+    (pi In1 In2\
+       ring.build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
+    (pi In Out\ ring.build.N-constant In Out :- !, fail),
+    (pi In\ ring.build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
+    (pi In\ ring.build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)]
+    ==> quote LHS OutLHS VMR VMA, quote RHS OutRHS VMR VMA), !,
   varmap.close VMR,
   varmap.list->vm ScTy VMR VMR',
   varmap.close VMA,
@@ -1414,45 +1368,43 @@ solve Ty LHS RHS G SubGL :-
   coq.unify-eq ScTy {{ @GRing.BaseAddUMagma.sort lp:ScBaseAddUMagma }} ok,
   coq.unify-eq ScTy {{ @GRing.BaseAddMagma.sort lp:ScBaseAddMagma }} ok,
   !,
-  Env = [
-      (flag.semi :- !),
-      (semialgebra SemiAlgebra :- !),
-      (lsemimodule LSemiModule :- !),
-      (semiring SemiRing :- !),
-      (pi In\ basezmodule In :- !, fail),
-      (baseaddumagma BaseAddUMagma :- !),
-      (baseaddmagma BaseAddMagma :- !),
-      (ring.semiring ScSemiRing :- !),
-      (pi In\ ring.zmodule In :- !, fail),
-      (pi In\ ring.basezmodule In :- !, fail),
-      (ring.baseaddumagma ScBaseAddUMagma :- !),
-      (ring.baseaddmagma ScBaseAddMagma :- !),
-      (build.zero {{ @AlgebraSyntax.Zero (RingSyntax.t N) }} :- !),
-      (build.one {{ @AlgebraSyntax.One (RingSyntax.t N) }} :- !),
-      (pi In1 In2\
-         build.add In1 In2 {{ @AlgebraSyntax.Add (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         build.mul In1 In2 {{ @AlgebraSyntax.Mul (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
-      (pi In Out\ build.opp In Out :- !, fail),
-      (pi In1 In2\
-         build.scale In1 In2 {{ @AlgebraSyntax.Scale (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         build.pow In1 In2 {{ @AlgebraSyntax.Pow (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
-      (pi In\ build.variable In {{ @AlgebraSyntax.Var (RingSyntax.t N) lp:In }} :- !),
-      (ring.build.zero {{ @RingSyntax.Zero N }} :- !),
-      (ring.build.one {{ @RingSyntax.One N }} :- !),
-      (pi In1 In2\
-         ring.build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         ring.build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
-      (pi In Out\ ring.build.opp In Out :- !, fail),
-      (pi In1 In2\
-         ring.build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
-      (pi In\ ring.build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
-      (pi In Out\ ring.build.Z-constant In Out :- !, fail),
-      (pi In\ ring.build.variable In {{ @RingSyntax.Var N lp:In }} :- !)], !,
-  (Env => quote LHS OutLHS VMR VMA), !,
-  (Env => quote RHS OutRHS VMR VMA), !,
+  ([(flag.semi :- !),
+    (semialgebra SemiAlgebra :- !),
+    (lsemimodule LSemiModule :- !),
+    (semiring SemiRing :- !),
+    (pi In\ basezmodule In :- !, fail),
+    (baseaddumagma BaseAddUMagma :- !),
+    (baseaddmagma BaseAddMagma :- !),
+    (ring.semiring ScSemiRing :- !),
+    (pi In\ ring.zmodule In :- !, fail),
+    (pi In\ ring.basezmodule In :- !, fail),
+    (ring.baseaddumagma ScBaseAddUMagma :- !),
+    (ring.baseaddmagma ScBaseAddMagma :- !),
+    (build.zero {{ @AlgebraSyntax.Zero (RingSyntax.t N) }} :- !),
+    (build.one {{ @AlgebraSyntax.One (RingSyntax.t N) }} :- !),
+    (pi In1 In2\
+       build.add In1 In2 {{ @AlgebraSyntax.Add (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       build.mul In1 In2 {{ @AlgebraSyntax.Mul (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+    (pi In Out\ build.opp In Out :- !, fail),
+    (pi In1 In2\
+       build.scale In1 In2 {{ @AlgebraSyntax.Scale (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       build.pow In1 In2 {{ @AlgebraSyntax.Pow (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+    (pi In\ build.variable In {{ @AlgebraSyntax.Var (RingSyntax.t N) lp:In }} :- !),
+    (ring.build.zero {{ @RingSyntax.Zero N }} :- !),
+    (ring.build.one {{ @RingSyntax.One N }} :- !),
+    (pi In1 In2\
+       ring.build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       ring.build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
+    (pi In Out\ ring.build.opp In Out :- !, fail),
+    (pi In1 In2\
+       ring.build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
+    (pi In\ ring.build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
+    (pi In Out\ ring.build.Z-constant In Out :- !, fail),
+    (pi In\ ring.build.variable In {{ @RingSyntax.Var N lp:In }} :- !)]
+    ==> quote LHS OutLHS VMR VMA, quote RHS OutRHS VMR VMA), !,
   varmap.close VMR,
   varmap.list->vm ScTy VMR VMR',
   varmap.close VMA,
@@ -1474,43 +1426,41 @@ solve Ty LHS RHS G SubGL :-
   coq.unify-eq ScTy {{ @GRing.BaseAddUMagma.sort lp:ScBaseAddUMagma }} ok,
   coq.unify-eq ScTy {{ @GRing.BaseAddMagma.sort lp:ScBaseAddMagma }} ok,
   !,
-  Env = [
-      (flag.semi :- !, fail),
-      (pi In\ semialgebra In :- !, fail),
-      (lsemimodule LSemiModule :- !),
-      (pi In\ semiring _ :- !, fail),
-      (basezmodule BaseZmodule :- !),
-      (baseaddumagma BaseAddUMagma :- !),
-      (baseaddmagma BaseAddMagma :- !),
-      (ring.semiring ScSemiRing :- !),
-      (ring.zmodule ScZmodule :- !),
-      (ring.basezmodule ScBaseZmodule :- !),
-      (ring.baseaddumagma ScBaseAddUMagma :- !),
-      (ring.baseaddmagma ScBaseAddMagma :- !),
-      (build.zero {{ @ModuleSyntax.Zero (RingSyntax.t Z) }} :- !),
-      (pi Out\ build.one Out :- !, fail),
-      (pi In1 In2\
-         build.add In1 In2 {{ @ModuleSyntax.Add (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2 Out\ build.mul In1 In2 Out :- !),
-      (pi In\ build.opp In {{ @ModuleSyntax.Opp (RingSyntax.t Z) lp:In }} :- !),
-      (pi In1 In2\
-         build.scale In1 In2 {{ @ModuleSyntax.Scale (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2 Out\ build.pow In1 In2 Out :- !, fail),
-      (pi In\ build.variable In {{ @ModuleSyntax.Var (RingSyntax.t Z) lp:In }} :- !),
-      (ring.build.zero {{ @RingSyntax.Zero Z }} :- !),
-      (ring.build.one {{ @RingSyntax.One Z }} :- !),
-      (pi In1 In2\
-         ring.build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         ring.build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
-      (pi In\ ring.build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
-      (pi In1 In2\
-         ring.build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
-      (pi In Out\ ring.build.N-constant In Out :- !, fail),
-      (pi In\ ring.build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
-      (pi In\ ring.build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)], !,
-  (Env => quote LHS OutLHS VMR VMM), !,
-  (Env => quote RHS OutRHS VMR VMM), !,
+  ([(flag.semi :- !, fail),
+    (pi In\ semialgebra In :- !, fail),
+    (lsemimodule LSemiModule :- !),
+    (pi In\ semiring _ :- !, fail),
+    (basezmodule BaseZmodule :- !),
+    (baseaddumagma BaseAddUMagma :- !),
+    (baseaddmagma BaseAddMagma :- !),
+    (ring.semiring ScSemiRing :- !),
+    (ring.zmodule ScZmodule :- !),
+    (ring.basezmodule ScBaseZmodule :- !),
+    (ring.baseaddumagma ScBaseAddUMagma :- !),
+    (ring.baseaddmagma ScBaseAddMagma :- !),
+    (build.zero {{ @ModuleSyntax.Zero (RingSyntax.t Z) }} :- !),
+    (pi Out\ build.one Out :- !, fail),
+    (pi In1 In2\
+       build.add In1 In2 {{ @ModuleSyntax.Add (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2 Out\ build.mul In1 In2 Out :- !),
+    (pi In\ build.opp In {{ @ModuleSyntax.Opp (RingSyntax.t Z) lp:In }} :- !),
+    (pi In1 In2\
+       build.scale In1 In2 {{ @ModuleSyntax.Scale (RingSyntax.t Z) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2 Out\ build.pow In1 In2 Out :- !, fail),
+    (pi In\ build.variable In {{ @ModuleSyntax.Var (RingSyntax.t Z) lp:In }} :- !),
+    (ring.build.zero {{ @RingSyntax.Zero Z }} :- !),
+    (ring.build.one {{ @RingSyntax.One Z }} :- !),
+    (pi In1 In2\
+       ring.build.add In1 In2 {{ @RingSyntax.Add Z lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       ring.build.mul In1 In2 {{ @RingSyntax.Mul Z lp:In1 lp:In2 }} :- !),
+    (pi In\ ring.build.opp In {{ @RingSyntax.Opp Z lp:In }} :- !),
+    (pi In1 In2\
+       ring.build.pow In1 In2 {{ @RingSyntax.Pow Z lp:In1 lp:In2 }} :- !),
+    (pi In Out\ ring.build.N-constant In Out :- !, fail),
+    (pi In\ ring.build.Z-constant In {{ @RingSyntax.Const Z lp:In }} :- !),
+    (pi In\ ring.build.variable In {{ @RingSyntax.Var Z lp:In }} :- !)]
+    ==> quote LHS OutLHS VMR VMM, quote RHS OutRHS VMR VMM), !,
   varmap.close VMR,
   varmap.list->vm ScTy VMR VMR',
   varmap.close VMM,
@@ -1533,43 +1483,41 @@ solve Ty LHS RHS G SubGL :-
   coq.unify-eq ScTy {{ @GRing.BaseAddUMagma.sort lp:ScBaseAddUMagma }} ok,
   coq.unify-eq ScTy {{ @GRing.BaseAddMagma.sort lp:ScBaseAddMagma }} ok,
   !,
-  Env = [
-      (flag.semi :- !),
-      (pi In\ semialgebra In :- !, fail),
-      (lsemimodule LSemiModule :- !),
-      (pi In\ semiring In :- !, fail),
-      (pi In\ basezmodule In :- !, fail),
-      (baseaddumagma BaseAddUMagma :- !),
-      (baseaddmagma BaseAddMagma :- !),
-      (ring.semiring ScSemiRing :- !),
-      (pi In\ ring.zmodule In :- !, fail),
-      (pi In\ ring.basezmodule In :- !, fail),
-      (ring.baseaddumagma ScBaseAddUMagma :- !),
-      (ring.baseaddmagma ScBaseAddMagma :- !),
-      (build.zero {{ @ModuleSyntax.Zero (RingSyntax.t N) }} :- !),
-      (pi Out\ build.one Out :- !, fail),
-      (pi In1 In2\
-         build.add In1 In2 {{ @ModuleSyntax.Add (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2 Out\ build.mul In1 In2 Out :- !),
-      (pi In Out\ build.opp In Out :- !, fail),
-      (pi In1 In2\
-         build.scale In1 In2 {{ @ModuleSyntax.Scale (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
-      (pi In1 In2 Out\ build.pow In1 In2 Out :- !, fail),
-      (pi In\ build.variable In {{ @ModuleSyntax.Var (RingSyntax.t N) lp:In }} :- !),
-      (ring.build.zero {{ @RingSyntax.Zero N }} :- !),
-      (ring.build.one {{ @RingSyntax.One N }} :- !),
-      (pi In1 In2\
-         ring.build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
-      (pi In1 In2\
-         ring.build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
-      (pi In Out\ ring.build.opp In Out :- !, fail),
-      (pi In1 In2\
-         ring.build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
-      (pi In\ ring.build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
-      (pi In Out\ ring.build.Z-constant In Out :- !, fail),
-      (pi In\ ring.build.variable In {{ @RingSyntax.Var N lp:In }} :- !)], !,
-  (Env => quote LHS OutLHS VMR VMM), !,
-  (Env => quote RHS OutRHS VMR VMM), !,
+  ([(flag.semi :- !),
+    (pi In\ semialgebra In :- !, fail),
+    (lsemimodule LSemiModule :- !),
+    (pi In\ semiring In :- !, fail),
+    (pi In\ basezmodule In :- !, fail),
+    (baseaddumagma BaseAddUMagma :- !),
+    (baseaddmagma BaseAddMagma :- !),
+    (ring.semiring ScSemiRing :- !),
+    (pi In\ ring.zmodule In :- !, fail),
+    (pi In\ ring.basezmodule In :- !, fail),
+    (ring.baseaddumagma ScBaseAddUMagma :- !),
+    (ring.baseaddmagma ScBaseAddMagma :- !),
+    (build.zero {{ @ModuleSyntax.Zero (RingSyntax.t N) }} :- !),
+    (pi Out\ build.one Out :- !, fail),
+    (pi In1 In2\
+       build.add In1 In2 {{ @ModuleSyntax.Add (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2 Out\ build.mul In1 In2 Out :- !),
+    (pi In Out\ build.opp In Out :- !, fail),
+    (pi In1 In2\
+       build.scale In1 In2 {{ @ModuleSyntax.Scale (RingSyntax.t N) lp:In1 lp:In2 }} :- !),
+    (pi In1 In2 Out\ build.pow In1 In2 Out :- !, fail),
+    (pi In\ build.variable In {{ @ModuleSyntax.Var (RingSyntax.t N) lp:In }} :- !),
+    (ring.build.zero {{ @RingSyntax.Zero N }} :- !),
+    (ring.build.one {{ @RingSyntax.One N }} :- !),
+    (pi In1 In2\
+       ring.build.add In1 In2 {{ @RingSyntax.Add N lp:In1 lp:In2 }} :- !),
+    (pi In1 In2\
+       ring.build.mul In1 In2 {{ @RingSyntax.Mul N lp:In1 lp:In2 }} :- !),
+    (pi In Out\ ring.build.opp In Out :- !, fail),
+    (pi In1 In2\
+       ring.build.pow In1 In2 {{ @RingSyntax.Pow N lp:In1 lp:In2 }} :- !),
+    (pi In\ ring.build.N-constant In {{ @RingSyntax.Const N lp:In }} :- !),
+    (pi In Out\ ring.build.Z-constant In Out :- !, fail),
+    (pi In\ ring.build.variable In {{ @RingSyntax.Var N lp:In }} :- !)]
+    ==> quote LHS OutLHS VMR VMM, quote RHS OutRHS VMR VMM), !,
   varmap.close VMR,
   varmap.list->vm ScTy VMR VMR',
   varmap.close VMM,
@@ -1580,7 +1528,7 @@ solve Ty LHS RHS G SubGL :-
             trm VMR', trm VMM', trm OutLHS, trm OutRHS]
           "Not a valid semimodule equation" G SubGL)
        (coq.ltac.call-with-error "module_reflection"
-          [trm {{ @NCSemiModule.soundN }}, trm ScSemiRing, trm LModule,
+          [trm {{ @NCSemiModule.soundN }}, trm ScSemiRing, trm LSemiModule,
             trm VMR', trm VMM', trm OutLHS, trm OutRHS]
           "Not a valid semimodule equation" G SubGL).
 

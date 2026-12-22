@@ -91,8 +91,8 @@ Section OpsDef.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
-Notation t := (t C).
-Notation eqbP := (eqbP eqbC).
+Abbreviation t := (t C).
+Abbreviation eqbP := (eqbP eqbC).
 
 Implicit Types (P Q : t).
 
@@ -259,26 +259,6 @@ End OpsDef.
 (************************)
 (* Evaluation of CPol.t *)
 (************************)
-Section EvalDef.
-Context (C R : Type) (CtoR : C -> R) (vm : positive -> R).
-Context (addR mulR : R -> R -> R) (expRn : R -> nat -> R).
-
-Notation t := (t C).
-
-Implicit Types (s : positive) (P Q : t).
-
-Fixpoint evalP s P : R :=
-  match P with
-  | Pc c => CtoR c
-  | PinjX i j P Q =>
-    let s' := Pos.add i s in
-    addR
-      (mulR (expRn (vm (Pos.pred s')) (Pos.to_nat j)) (evalP (Pos.pred s') P))
-      (evalP s' Q)
-  end.
-
-End EvalDef.
-
 Section EvalSemiRing.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (addC mulC : C -> C -> C).
@@ -290,27 +270,33 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm : forall x i, GRing.comm x (vm i)).
 
-Notation t := (t C).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkPinjS := (@mkPinjS C).
-Notation mkPinjX := (@mkPinjX C eqbC zeroC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation addPC := (@addPC C addC).
-Notation addPX := (@addPX C eqbC zeroC).
-Notation addPIX := (@addPIX C eqbC zeroC addC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulPC := (@mulPC C eqbC zeroC oneC mulC).
-Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Notation mulPI := (@mulPI C eqbC zeroC oneC mulC).
-Notation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation t := (t C).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation mkPinjS := (@mkPinjS C).
+Abbreviation mkPinjX := (@mkPinjX C eqbC zeroC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation addPC := (@addPC C addC).
+Abbreviation addPX := (@addPX C eqbC zeroC).
+Abbreviation addPIX := (@addPIX C eqbC zeroC addC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulPC := (@mulPC C eqbC zeroC oneC mulC).
+Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
+Abbreviation mulPI := (@mulPI C eqbC zeroC oneC mulC).
+Abbreviation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 
 Implicit Types (s : positive) (P Q : t).
 
-Notation evalP := (evalP CtoR vm +%R *%R (@GRing.exp R)).
+Fixpoint evalP s P : R :=
+  match P with
+  | Pc c => CtoR c
+  | PinjX i j P Q =>
+    let s' := Pos.add i s in
+    vm (Pos.pred s') ^+ Pos.to_nat j * evalP (Pos.pred s') P + evalP s' Q
+  end.
 
 Let mulrCA_vmX i n x y : vm i ^+ n * (x * y) = x * (vm i ^+ n * y).
 Proof. by rewrite !mulrA commrX. Qed.
@@ -474,9 +460,9 @@ Context (C : Type) (eqbC : C -> C -> bool) (oppC : C -> C).
 Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 
-Notation t := (t C).
-Notation oppP := (@oppP C oppC).
-Notation evalP := (evalP CtoR vm +%R *%R (@GRing.exp R)).
+Abbreviation t := (t C).
+Abbreviation oppP := (@oppP C oppC).
+Abbreviation evalP := (evalP CtoR vm).
 
 Lemma evalNP s P : evalP s (oppP P) = - evalP s P.
 Proof.

@@ -1,6 +1,6 @@
 From HB Require Import structures.
 From Stdlib Require Import BinPos BinInt Lia.
-From mathcomp Require Import ssreflect ssrfun ssrbool eqtype.
+From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -41,6 +41,9 @@ Proof. lia. Qed.
 Lemma Pos_add_pred_r (x y : positive) :
   (1 < y)%positive -> Pos.add x (Pos.pred y) = Pos.pred (Pos.add x y).
 Proof. lia. Qed.
+
+Lemma Pos_to_nat_predK (x : positive) : Pos.to_nat x = (Pos.to_nat x).-1.+1.
+Proof. exact/esym/ltn_predK/ltP/Pos2Nat.is_pos. Qed.
 
 Lemma Pos_leb_1_l p : (1 <=? p)%positive.
 Proof. exact/Pos.leb_le/Pos.le_1_l. Qed.

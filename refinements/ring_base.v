@@ -31,20 +31,20 @@ Context (comm_ncvm_CtoR : forall i c, GRing.comm (ncvm i) (CtoR c)).
 Context (comm_cvm : forall x i, GRing.comm x (cvm i)).
 
 (* Commutative polynomials *)
-Notation CPol := (CPol.t C).
-Notation eqbCP := (@CPol.eqbP C eqbC).
-Notation zeroCP := (@CPol.zeroP C zeroC).
-Notation oneCP := (@CPol.oneP C oneC).
-Notation addCP := (@CPol.addP C eqbC zeroC addC).
-Notation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Notation evalCP := (@CPol.evalP C R CtoR cvm +%R *%R (@GRing.exp R) 1).
+Abbreviation CPol := (CPol.t C).
+Abbreviation eqbCP := (@CPol.eqbP C eqbC).
+Abbreviation zeroCP := (@CPol.zeroP C zeroC).
+Abbreviation oneCP := (@CPol.oneP C oneC).
+Abbreviation addCP := (@CPol.addP C eqbC zeroC addC).
+Abbreviation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
+Abbreviation evalCP := (@CPol.evalP C R CtoR cvm 1).
 
 (* Non-commutative polynomials over commutative polynomials *)
-Notation Pol := (NCPol.t (CPol.t C)).
-Notation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Notation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
-Notation evalP := (@NCPol.evalP CPol R evalCP ncvm).
+Abbreviation Pol := (NCPol.t (CPol.t C)).
+Abbreviation addP := (@NCPol.addP CPol eqbCP zeroCP addCP).
+Abbreviation mulP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation powPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
+Abbreviation evalP := (@NCPol.evalP CPol R evalCP ncvm).
 
 Implicit Types (P Q : Pol).
 
@@ -78,14 +78,14 @@ Context (R : pzRingType) (CtoR : C -> R) (cvm ncvm : positive -> R).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 
 (* Commutative polynomials *)
-Notation CPol := (CPol.t C).
-Notation oppCP := (@CPol.oppP C oppC).
-Notation evalCP := (@CPol.evalP C R CtoR cvm +%R *%R (@GRing.exp R) 1).
+Abbreviation CPol := (CPol.t C).
+Abbreviation oppCP := (@CPol.oppP C oppC).
+Abbreviation evalCP := (@CPol.evalP C R CtoR cvm 1).
 
 (* Non-commutative polynomials over commutative polynomials *)
-Notation Pol := (NCPol.t (CPol.t C)).
-Notation oppP := (@NCPol.oppP CPol oppCP).
-Notation evalP := (@NCPol.evalP CPol R evalCP ncvm).
+Abbreviation Pol := (NCPol.t (CPol.t C)).
+Abbreviation oppP := (@NCPol.oppP CPol oppCP).
+Abbreviation evalP := (@NCPol.evalP CPol R evalCP ncvm).
 
 Lemma evalNP P : evalP (oppP P) = - evalP P.
 Proof. exact/NCPol.evalNP/CPol.evalNP. Qed.

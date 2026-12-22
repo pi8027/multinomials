@@ -48,7 +48,7 @@ Section OpsDef.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
-Notation t := (t C).
+Abbreviation t := (t C).
 
 Implicit Types (v w : t).
 
@@ -97,12 +97,12 @@ Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
-Notation t := (t C).
-Notation mkMinj := (@mkMinj C).
-Notation mkMX := (@mkMX C eqbC zeroC).
-Notation mkXi := (@mkXi C oneC).
-Notation addM := (@addM C eqbC zeroC addC).
-Notation scaleM := (@scaleM C eqbC zeroC mulC).
+Abbreviation t := (t C).
+Abbreviation mkMinj := (@mkMinj C).
+Abbreviation mkMX := (@mkMX C eqbC zeroC).
+Abbreviation mkXi := (@mkXi C oneC).
+Abbreviation addM := (@addM C eqbC zeroC addC).
+Abbreviation scaleM := (@scaleM C eqbC zeroC mulC).
 
 Implicit Types (s : positive) (u v : t).
 
@@ -155,9 +155,9 @@ Context (R : pzRingType) (U : lmodType R).
 Context (CtoR : C -> R) (vm : positive -> U).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 
-Notation t := (t C).
-Notation oppM := (@oppM C oppC).
-Notation evalM := (@evalM C R U CtoR vm).
+Abbreviation t := (t C).
+Abbreviation oppM := (@oppM C oppC).
+Abbreviation evalM := (@evalM C R U CtoR vm).
 
 Implicit Types (s : positive) (u v : t).
 

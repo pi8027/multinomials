@@ -32,28 +32,28 @@ Section NormalForm.
 Context (C : Type) (is_normC : pred C) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
-Notation t := (t C).
-Notation eqbP := (eqbP eqbC).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation mkPinjS := (@mkPinjS C).
-Notation mkPinjX := (@mkPinjX C eqbC zeroC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation mkX := (@mkX C zeroC oneC).
-Notation oppP := (@oppP C oppC).
-Notation addPC := (@addPC C addC).
-Notation addPX := (@addPX C eqbC zeroC).
-Notation addPIX := (@addPIX C eqbC zeroC addC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mapP := (@mapP C).
-Notation mapP' := (@mapP' C eqbC zeroC).
-Notation mulPC := (@mulPC C eqbC zeroC oneC mulC).
-Notation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Notation mulPI := (@mulPI C eqbC zeroC oneC mulC).
-Notation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation t := (t C).
+Abbreviation eqbP := (eqbP eqbC).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation mkPinjS := (@mkPinjS C).
+Abbreviation mkPinjX := (@mkPinjX C eqbC zeroC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation mkX := (@mkX C zeroC oneC).
+Abbreviation oppP := (@oppP C oppC).
+Abbreviation addPC := (@addPC C addC).
+Abbreviation addPX := (@addPX C eqbC zeroC).
+Abbreviation addPIX := (@addPIX C eqbC zeroC addC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mapP := (@mapP C).
+Abbreviation mapP' := (@mapP' C eqbC zeroC).
+Abbreviation mulPC := (@mulPC C eqbC zeroC oneC mulC).
+Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
+Abbreviation mulPI := (@mulPI C eqbC zeroC oneC mulC).
+Abbreviation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 
 Implicit Types (P Q : t).
 
@@ -237,23 +237,22 @@ Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
-Notation eqbP := (@eqbP C eqbC).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Notation is_norm_aux := (@is_norm_aux C eqbC zeroC).
-Notation is_norm := (@is_norm C is_normC eqbC zeroC).
+Abbreviation eqbP := (@eqbP C eqbC).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation is_norm_aux := (@is_norm_aux C eqbC zeroC).
+Abbreviation is_norm := (@is_norm C is_normC eqbC zeroC).
 
 Lemma eqbCE : forall c, is_normC c -> forall c', is_normC c' ->
   (CtoR c == CtoR c') = eqbC c c'.
 Proof. by move=> c ? c' ?; apply/eqP/idP => [/eqbCcomplete->|/eqbCsound]. Qed.
 
 (* The specification function *)
-Definition spec' (s : positive) : t C -> {malg R[cmonom I]} :=
-  evalP (malgC \o CtoR) (fun i => << ucm (vm i) >>)
-    +%R *%R (@GRing.exp {malg R[cmonom I]}) s.
+Definition spec' : positive -> t C -> {malg R[cmonom I]} :=
+  evalP (malgC \o CtoR) (fun i => << ucm (vm i) >>).
 
 Definition spec : t C -> {malg R[cmonom I]} := spec' 1.
 
@@ -318,7 +317,7 @@ Let div_eval_PinjX s i j P Q :
     (spec' s (PinjX i j P Q)) =
   spec' (Pos.pred (i + s)) P.
 Proof.
-rewrite /= expUn expr1n raddfD/= mulKfgm; have [j' ->] := Pos2Nat.is_succ j.
+rewrite /= expUn expr1n raddfD/= mulKfgm Pos_to_nat_predK.
 by rewrite expmnS divfgMm div_eval_small ?raddf0 ?addr0//; lia.
 Qed.
 
@@ -329,8 +328,7 @@ Let mod_eval_PinjX s i j P Q :
 Proof.
 rewrite /= expUn expr1n raddfD/= modfgmMr add0r.
 rewrite [RHS](divfgm_eq (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j))).
-have [j' ->] := Pos2Nat.is_succ j.
-rewrite {2}[in RHS]expmnS divfgMm div_eval_small; first lia.
+rewrite {2}[in RHS]Pos_to_nat_predK expmnS divfgMm div_eval_small; first lia.
 by rewrite raddf0 mulr0 add0r.
 Qed.
 
@@ -355,8 +353,8 @@ case: eqVneq => [-> /= Q_neq0|i_neq1 _] /and3P[HPaux HP HQ]; last first.
   apply/contra_neq: (IHP (Pos.pred (i + s)) HPaux HP).
   move/(f_equal (divfgm (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j)))).
   by rewrite div_eval_PinjX raddf0 => ->; rewrite raddf0.
-rewrite /= Pos.add_1_l Pos.pred_succ; have [{}j ->] := Pos2Nat.is_succ j.
-rewrite raddfD/= exprS -mulrA modfgmMr add0r mod_eval_small; first lia.
+rewrite /= Pos.add_1_l Pos.pred_succ Pos_to_nat_predK raddfD/= exprS -mulrA.
+rewrite modfgmMr add0r mod_eval_small; first lia.
 case: {i j P IHP HPaux HP} Q Q_neq0 HQ => [c + Hc|i j P Q].
   by rewrite /= -eqbCE// CtoR_0 -malgC0E; apply/contra_neq => /malgC_inj.
 rewrite [is_norm _]/= => _ /and3P[HPaux HP HQ]; apply/eqP.
@@ -371,7 +369,7 @@ Proof.
 case: P => [/=c' Hc Hc' /malgC_inj /eqP|i j P Q Hc]; first by rewrite eqbCE.
 rewrite [is_norm _]/= => /and3P[HPaux HP HQ].
 move=> /(f_equal (divfgm (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j)))).
-rewrite div_eval_PinjX divfgmU dvdm1; have [j' ->] := Pos2Nat.is_succ j.
+rewrite div_eval_PinjX divfgmU dvdm1 Pos_to_nat_predK.
 case: ifP => [/cmP /(_ (vm (Pos.pred (i + s))))|_].
   by rewrite cmX cmUU muln1 cm1.
 by move/esym/eqP; rewrite -[_ == _]negbK norm_aux_neq0.
@@ -401,9 +399,9 @@ have eqii': i = i'.
     by rewrite eq_sym; exact.
   apply/eqP.
   move/(f_equal (divfgm (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j)))).
-  rewrite div_eval_PinjX; have [{}j ->] := Pos2Nat.is_succ j.
-  rewrite expmnS divfgMm [in RHS]div_eval_PinjX_small; first lia.
-  by rewrite raddf0; apply/eqP/norm_aux_neq0.
+  rewrite div_eval_PinjX Pos_to_nat_predK expmnS divfgMm.
+  rewrite [in RHS]div_eval_PinjX_small ?raddf0; first lia.
+  exact/eqP/norm_aux_neq0.
 move: Heq; rewrite -{i'}eqii' => Heq.
 have eqjj': j = j'.
   apply/contra_eq: Heq => neqjj' {IHP IHQ}.
@@ -414,14 +412,13 @@ have eqjj': j = j'.
     by rewrite eq_sym; exact.
   apply/eqP.
   move/(f_equal (divfgm (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j)))).
-  rewrite div_eval_PinjX /=.
+  rewrite div_eval_PinjX/=.
   have {ltjj'} ->: j' = (j + (j' - j))%positive by lia.
   rewrite Pos2Nat.inj_add exprD -mulrA raddfD/= expUn expr1n mulKfgm.
-  have [j'' ->] := Pos2Nat.is_succ j.
-  rewrite expmnS divfgMm div_eval_small ?raddf0 ?addr0; first lia.
-  have [{j' j''}j ->] := Pos2Nat.is_succ (j' - j).
-  move/(f_equal (modfgm (ucm (vm (Pos.pred (i + s)))))).
-  by rewrite exprS -mulrA modfgmMr; apply/eqP/norm_aux_mod_neq0.
+  rewrite (Pos_to_nat_predK j) expmnS divfgMm div_eval_small; first lia.
+  rewrite raddf0 addr0 => /(f_equal (modfgm (ucm (vm (Pos.pred (i + s)))))).
+  rewrite Pos_to_nat_predK exprS -mulrA modfgmMr.
+  exact/eqP/norm_aux_mod_neq0.
 move: Heq; rewrite -{j'}eqjj' => Heq.
 move:
   (f_equal (divfgm (expmn (ucm (vm (Pos.pred (i + s)))) (Pos.to_nat j))) Heq)
@@ -459,7 +456,7 @@ apply/evalMP => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
 - by rewrite CtoR_1 rmorph1.
 - by rewrite CtoR_D rmorphD.
 - by rewrite CtoR_M rmorphM.
-rewrite /GRing.comm [LHS]fgmulgU [RHS]fgmulUg.
+rewrite /GRing.comm mulfgU mulUfg.
 by apply/eq_bigr => /= j _; rewrite mul1r mulr1 mulmC.
 Qed.
 
@@ -477,7 +474,7 @@ apply/evalXPN => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
 - by rewrite CtoR_1 rmorph1.
 - by rewrite CtoR_D rmorphD.
 - by rewrite CtoR_M rmorphM.
-rewrite /GRing.comm [LHS]fgmulgU [RHS]fgmulUg.
+rewrite /GRing.comm mulfgU mulUfg.
 by apply/eq_bigr => /= j _; rewrite mul1r mulr1 mulmC.
 Qed.
 
@@ -510,17 +507,17 @@ Context (CtoR_1 : CtoR oneC = 1).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
-Notation eqbP := (@eqbP C eqbC).
-Notation mkXi := (@mkXi C zeroC oneC).
-Notation zeroP := (@zeroP C zeroC).
-Notation oneP := (@oneP C oneC).
-Notation addP := (@addP C eqbC zeroC addC).
-Notation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Notation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Notation is_norm := (@is_norm C is_normC eqbC zeroC).
+Abbreviation eqbP := (@eqbP C eqbC).
+Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation zeroP := (@zeroP C zeroC).
+Abbreviation oneP := (@oneP C oneC).
+Abbreviation addP := (@addP C eqbC zeroC addC).
+Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
+Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
+Abbreviation is_norm := (@is_norm C is_normC eqbC zeroC).
 
-Notation spec := (@spec I vm C R CtoR).
-Notation t_R := (@t_R I vm C is_normC eqbC zeroC R CtoR).
+Abbreviation spec := (@spec I vm C R CtoR).
+Abbreviation t_R := (@t_R I vm C is_normC eqbC zeroC R CtoR).
 
 Let oneCneq0 : ~~ eqbC oneC zeroC.
 Proof.
@@ -571,12 +568,12 @@ have implem_monomK m : spec (implem_monom m) = << m >>.
   elim: (finsupp m : seq _) => [|i supp IHsupp].
     by rewrite !big_nil/= one_R.
   rewrite spec_M spec_Xn Nnat.Nat2N.id IHsupp big_cons.
-  by rewrite var_R vm_invK expUn expr1n [LHS]fgmulUU mul1r.
+  by rewrite var_R vm_invK expUn expr1n mulfgUU mul1r.
 rewrite [RHS]monalgE /implem.
 elim: (msupp p : seq _) => [|m supp IHsupp].
   by rewrite /= zero_R big_nil.
 rewrite spec_D spec_M/= IHsupp big_cons; congr +%R.
-by rewrite implem_monomK /spec/= RtoCK [LHS]fgmulUU mulr1 mul1m.
+by rewrite implem_monomK /spec/= RtoCK mulfgUU mulr1 mul1m.
 Qed.
 
 Lemma specK :
@@ -609,10 +606,10 @@ Context (eqbCcomplete : forall c, is_normC c -> forall c', is_normC c' ->
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
 
-Notation oppP := (@oppP C oppC).
+Abbreviation oppP := (@oppP C oppC).
 
-Notation spec := (@spec I vm C R CtoR).
-Notation t_R := (@t_R I vm C is_normC eqbC zeroC R CtoR).
+Abbreviation spec := (@spec I vm C R CtoR).
+Abbreviation t_R := (@t_R I vm C is_normC eqbC zeroC R CtoR).
 
 Let eqbCE := eqbCE eqbCsound eqbCcomplete.
 
