@@ -59,14 +59,14 @@ Implicit Types (P Q : t).
 
 Definition is_norm_aux P : bool :=
   match P with
-  | Pc c => ~~ eqbC c zeroC
-  | PinjX i _ _ Q => ~~ Pos.eqb i 1 || ~~ eqbP Q zeroP
+  | Pc c => eqbC c zeroC
+  | PinjX i _ _ Q => Pos.eqb i 1 && eqbP Q zeroP
   end.
 
 Fixpoint is_norm P : bool :=
   match P with
   | Pc c => is_normC c
-  | PinjX i j P Q => [&& is_norm_aux P, is_norm P & is_norm Q]
+  | PinjX i j P Q => [&& ~~ is_norm_aux P, is_norm P & is_norm Q]
   end.
 
 Context (oneCneq0 : ~~ eqbC oneC zeroC).
@@ -116,7 +116,7 @@ Qed.
 
 Lemma normDPX j P P' :
   (forall P', is_norm P' -> is_norm (addP P P')) ->
-  is_norm_aux P -> is_norm P -> is_norm P' -> is_norm (addPX addP P j P').
+  ~~ is_norm_aux P -> is_norm P -> is_norm P' -> is_norm (addPX addP P j P').
 Proof.
 move=> IHP HPaux HP.
 elim: P' j => /=[c _ ->|i' j' P' IHP' Q' _ j /and3P[HP'aux HP' HQ']].
@@ -131,7 +131,7 @@ Qed.
 Lemma normDPIX i j P Q P' :
   (forall P', is_norm P' -> is_norm (addP P P')) ->
   (forall P', is_norm P' -> is_norm (addP Q P')) ->
-  is_norm_aux P -> is_norm P -> is_norm Q -> is_norm P' ->
+  ~~ is_norm_aux P -> is_norm P -> is_norm Q -> is_norm P' ->
   is_norm (addPIX addP P j Q i P').
 Proof.
 move=> IHP IHQ HPaux HP HQ.
@@ -188,7 +188,7 @@ Qed.
 Lemma normMPIX i j P Q P' :
   (forall P', is_norm P' -> is_norm (mulP P P')) ->
   (forall P', is_norm P' -> is_norm (mulP Q P')) ->
-  is_norm_aux P -> is_norm P -> is_norm Q -> is_norm P' ->
+  ~~ is_norm_aux P -> is_norm P -> is_norm Q -> is_norm P' ->
   is_norm (mulPIX mulP j P Q i P').
 Proof.
 move=> IHP IHQ HPaux HP HQ.
@@ -334,7 +334,7 @@ rewrite {2}[in RHS]expmnS divfgMm div_eval_small; first lia.
 by rewrite raddf0 mulr0 add0r.
 Qed.
 
-Let norm_aux_neq0 s P : is_norm_aux P -> is_norm P -> spec' s P != 0.
+Let norm_aux_neq0 s P : ~~ is_norm_aux P -> is_norm P -> spec' s P != 0.
 Proof.
 elim: P s => /=[c s + Hc|i j P IHP Q _ s].
   by rewrite -eqbCE// CtoR_0 -malgC0E; apply/contra_neq => /malgC_inj ?.
@@ -344,7 +344,7 @@ by rewrite div_eval_PinjX raddf0; apply/eqP/IHP.
 Qed.
 
 Let norm_aux_mod_neq0 s P :
-  is_norm_aux P -> is_norm P -> modfgm (ucm (vm s)) (spec' s P) != 0.
+  ~~ is_norm_aux P -> is_norm P -> modfgm (ucm (vm s)) (spec' s P) != 0.
 Proof.
 elim: P s => [/= c s + Hc|i j P IHP Q _ s].
   rewrite -eqbCE// CtoR_0 modfgmU dvdm1 cm1_eq1 -malgC0E.

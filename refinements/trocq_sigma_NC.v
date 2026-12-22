@@ -160,21 +160,7 @@ Section operations.
   Proof.
   apply eqb_Rw.
   move=> P p r Q q s.
-  unshelve apply: (@NCPol.eqb_R _ vm _ is_normC eqbC _)=> //.
-  exact: is_normC_D.
-  exact: is_normC_M.
-  exact: eqbCsound.
-  exact: eqbCcomplete.
-  - rewrite /t_R -/(spec _).
-    case: r=> <-; split=> //.
-    rewrite -CtoR_0.
-    rewrite /is_norm in b.
-    by rewrite (@eqbCcorrect (RtoC (CtoR zeroC)) zeroC _) // CtoRK.
-  - rewrite /t_R -/(spec _).
-    case: s=> <-; split=> //.
-    rewrite -CtoR_0.
-    rewrite /is_norm in b.
-    by rewrite (@eqbCcorrect (RtoC (CtoR zeroC)) zeroC _) // CtoRK.
+  exact: (@NCPol.eqb_R _ vm _ is_normC eqbC zeroC oneC R CtoR).
   Qed.
 
   Definition eqb_R_sym : forall P p, RelParam_Sym P p ->

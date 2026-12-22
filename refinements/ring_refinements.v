@@ -107,8 +107,7 @@ Lemma eqb_R : forall p P, t_R p P -> forall p' P', t_R p' P' ->
 Proof.
 move=> _ P [<- normP] _ Q [<- normQ].
 rewrite inj_eq; first exact: (can_inj muncurryK).
-exact: (NCPol.eqb_R ncvm_inj norm0CP norm1CP normDCP normMCP
-          eqbCPsound eqbCPcomplete).
+exact: (NCPol.eqb_R ncvm_inj norm0CP norm1CP eqbCPsound eqbCPcomplete).
 Qed.
 
 Lemma const_R c : is_normC c -> t_R (CtoR c)%:MP (Pc c).
@@ -223,7 +222,7 @@ by apply/eqP; rewrite oner_neq0.
 Qed.
 
 Let eqb_R (cvm_inj : injective cvm) (ncvm_inj : injective ncvm) :=
-  eqb_R cvm_inj ncvm_inj is_normC_0 is_normC_1 is_normC_D is_normC_M eqbCsound eqbCcomplete CtoR_0 CtoR_1 CtoR_D CtoR_M.
+  eqb_R cvm_inj ncvm_inj is_normC_0 is_normC_1 eqbCsound eqbCcomplete CtoR_0.
 
 (* Here we need to assume the coefficient semiring C/R to be non-trivial.     *)
 (* We might be able to remove this assumption by redefining [mkXi] (using     *)
