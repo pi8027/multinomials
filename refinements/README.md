@@ -1,6 +1,8 @@
 - `BinInt_ext.v`: miscellaneous results about binary integers from the Rocq
   standard library
 - `monalg_ext.v`: extension of `monalg.v` of the multinomials library
+- `pseudo_opposite.v`: "almost-ring" like structures implemented as structures
+  on the pseudo-opposite operators
 - `genquote.v`: automatic generation of reification procedure
 - `cring_base.v`: computation-oriented representation of commutative polynomials
 - `cring_refinements.v`: refinements for commutative polynomials

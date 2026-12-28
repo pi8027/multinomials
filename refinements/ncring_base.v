@@ -18,7 +18,7 @@ From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
-From mathcomp Require Import BinInt_ext.
+From mathcomp Require Import BinInt_ext pseudo_opposite.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -153,6 +153,7 @@ Fixpoint mulP P Q {struct P} : t :=
   | PX i n Pl Pr => addPX addP (mulP Pl Q) i n (mulP Pr Q)
   end.
 
+(* Exponentiation *)
 Fixpoint powPpos (res P : t) (p : positive) : t :=
   match p with
   | xH => mulP res P
@@ -167,13 +168,15 @@ End OpsDef.
 (*************************)
 (* Evaluation of NCPol.t *)
 (*************************)
-Section EvalSemiRing.
+Section EvalAlmostRing.
 Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (CtoR : C -> R) (vm : positive -> R).
+Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R) (CtoR : C -> R).
+Context (vm : positive -> R).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
@@ -183,6 +186,7 @@ Abbreviation zeroP := (@zeroP C zeroC).
 Abbreviation oneP := (@oneP C oneC).
 Abbreviation mkPX := (@mkPX C eqbC zeroC).
 Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation oppP := (@oppP C oppC).
 Abbreviation addCP := (@addCP C addC).
 Abbreviation addPX := (@addPX C eqbC zeroC).
 Abbreviation addP := (@addP C eqbC zeroC addC).
@@ -226,6 +230,13 @@ Qed.
 
 Lemma eval_mkXi i : evalP (mkXi i) = vm i.
 Proof. by rewrite /= CtoR_1 CtoR_0 expr1 mulr1 addr0. Qed.
+
+(* Opposite *)
+Lemma evalNP P : evalP (oppP P) = oppR (evalP P).
+Proof.
+elim: P => [c|i n Pl IHPl Pr IHPr]/=; first by rewrite CtoR_N.
+by rewrite IHPl IHPr mulrN' opprD'.
+Qed.
 
 (* Addition *)
 Lemma evalDPC c P : evalP (addCP c P) = CtoR c + evalP P.
@@ -282,6 +293,7 @@ rewrite evalDPX; first exact: evalDP.
 by rewrite IHPl IHPr mulrDl mulrA.
 Qed.
 
+(* Exponentiation *)
 Lemma evalXPp res P p :
   evalP (powPpos res P p) = evalP res * evalP P ^+ Pos.to_nat p.
 Proof.
@@ -296,24 +308,7 @@ case: n => [|p]/=; first by rewrite CtoR_1.
 by rewrite evalXPp/= CtoR_1 mul1r.
 Qed.
 
-End EvalSemiRing.
-
-Section EvalRing.
-Context (C : Type) (eqbC : C -> C -> bool) (oppC : C -> C).
-Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
-
-Abbreviation t := (t C).
-Abbreviation oppP := (@oppP C oppC).
-Abbreviation evalP := (@evalP C R CtoR vm).
-
-Lemma evalNP P : evalP (oppP P) = - evalP P.
-Proof.
-elim: P => [c|i n Pl IHPl Pr IHPr]/=; first by rewrite CtoR_N.
-by rewrite IHPl IHPr mulrN opprD.
-Qed.
-
-End EvalRing.
+End EvalAlmostRing.
 
 End NCPol.
 

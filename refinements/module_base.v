@@ -2,7 +2,7 @@ From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
-From mathcomp Require Import BinInt_ext cring_base ncring_base ring_base.
+From mathcomp Require Import BinInt_ext pseudo_opposite.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -77,7 +77,7 @@ Fixpoint addM v w {struct v} : t :=
        else MX i x v) i x w
   else w.
 
-(* Scale *)
+(* Scalar multiplication *)
 Fixpoint scaleM x v {struct v} : t :=
   if v is MX i y v then mkMX i (mulC x y) (scaleM x v) else MO.
 
@@ -88,12 +88,14 @@ End OpsDef.
 (***********************)
 Section EvalSemiModule.
 Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (U : lSemiModType R).
+Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R).
+Context (U : lSemiModType R) (oppU : lSemiModOpp oppR U).
 Context (CtoR : C -> R) (vm : positive -> U).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
@@ -101,6 +103,7 @@ Abbreviation t := (t C).
 Abbreviation mkMinj := (@mkMinj C).
 Abbreviation mkMX := (@mkMX C eqbC zeroC).
 Abbreviation mkXi := (@mkXi C oneC).
+Abbreviation oppM := (@oppM C oppC).
 Abbreviation addM := (@addM C eqbC zeroC addC).
 Abbreviation scaleM := (@scaleM C eqbC zeroC mulC).
 
@@ -131,6 +134,14 @@ Qed.
 Lemma eval_mkX s i : evalM s (mkXi i) = vm (Pos.pred (Pos.add i s)).
 Proof. by rewrite /= CtoR_1 scale1r addr0. Qed.
 
+(* Opposite *)
+Lemma evalNM s v : evalM s (oppM v) = oppU (evalM s v).
+Proof.
+elim: v s => [|i x v IHv] s/=; first by rewrite oppr0'.
+by rewrite CtoR_N IHv opprD'/= -scaleNr'.
+Qed.
+
+(* Addition *)
 Lemma evalDM s v w : evalM s (addM v w) = evalM s v + evalM s w.
 Proof.
 elim: v w s => [|i x v IHv] w s/=; first by rewrite add0r.
@@ -141,6 +152,7 @@ have [{}i->|{}j->|->]/= := Z_pos_subP.
 - by rewrite eval_mkMX CtoR_D IHv scalerDl addrACA.
 Qed.
 
+(* Scalar multiplication *)
 Lemma eval_scaleM s x v : evalM s (scaleM x v) = CtoR x *: evalM s v.
 Proof.
 elim: v s => [|i y v IHv] s/=; first by rewrite scaler0.
@@ -148,25 +160,5 @@ by rewrite eval_mkMX IHv CtoR_M -scalerA -scalerDr.
 Qed.
 
 End EvalSemiModule.
-
-Section EvalModule.
-Context (C : Type) (eqbC : C -> C -> bool) (oppC : C -> C).
-Context (R : pzRingType) (U : lmodType R).
-Context (CtoR : C -> R) (vm : positive -> U).
-Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
-
-Abbreviation t := (t C).
-Abbreviation oppM := (@oppM C oppC).
-Abbreviation evalM := (@evalM C R U CtoR vm).
-
-Implicit Types (s : positive) (u v : t).
-
-Lemma evalNM s v : evalM s (oppM v) = - evalM s v.
-Proof.
-elim: v s => [|i x v IHv] s/=; first by rewrite oppr0.
-by rewrite CtoR_N scaleNr IHv opprD.
-Qed.
-
-End EvalModule.
 
 End Mod.

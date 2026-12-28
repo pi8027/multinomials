@@ -3,7 +3,8 @@ From HB Require Import structures.
 From Stdlib Require Import BinPos BinNat BinInt.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras ssrint.
-From mathcomp Require Import ssrZ cring_base ncring_base ring_base module_base.
+From mathcomp Require Import ssrZ pseudo_opposite.
+From mathcomp Require Import cring_base ncring_base ring_base module_base.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -131,17 +132,18 @@ Fixpoint eval (e : t) {struct e} : A :=
 End AlgebraSyntax.
 End AlgebraSyntax.
 
-(* Commutative semirings *)
-Module CSemiRing.
+(* Commutative almost-ring *)
+Module CAlmostRing.
 Import CPol.
-
-Section CSemiRing.
+Section CAlmostRing.
 Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (CtoR : C -> R) (vm : positive -> R).
+Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R).
+Context (CtoR : C -> R) (vm : positive -> R).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm : forall x i, GRing.comm x (vm i)).
@@ -152,6 +154,7 @@ Abbreviation oneP := (@oneP C oneC).
 Abbreviation mkPinjS := (@mkPinjS C).
 Abbreviation mkPinjX := (@mkPinjX C eqbC zeroC).
 Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation oppP := (@oppP C oppC).
 Abbreviation addPC := (@addPC C addC).
 Abbreviation addPX := (@addPX C eqbC zeroC).
 Abbreviation addPIX := (@addPIX C eqbC zeroC addC).
@@ -169,117 +172,59 @@ Implicit Types (s : positive) (P Q : t).
 
 (* Normalisation *)
 Definition norm :=
-  RingSyntax.eval zeroP oneP (fun=> zeroP) addP mulP powPN (@Pc C) mkXi.
+  RingSyntax.eval zeroP oneP oppP addP mulP powPN (@Pc C) mkXi.
 
 Definition eval_aux s :=
-  @RingSyntax.eval C R 0 1 (fun=> 0) +%R *%R (fun x n => x ^+ N.to_nat n)
+  @RingSyntax.eval C R 0 1 oppR +%R *%R (fun x n => x ^+ N.to_nat n)
     CtoR (fun i => vm (Pos.pred (Pos.add i s))).
 Definition eval :=
-  @RingSyntax.eval C R 0 1 (fun=> 0) +%R *%R (fun x n => x ^+ N.to_nat n)
-    CtoR vm.
+  @RingSyntax.eval C R 0 1 oppR +%R *%R (fun x n => x ^+ N.to_nat n) CtoR vm.
 
 Lemma eval_norm_aux s e : PtoR s (norm e) = eval_aux s e.
 Proof.
-elim: e => //=.
-- by move=> ? <- ? <-; rewrite evalDP.
-- by move=> ? <- ? <-; rewrite evalMP.
-- by move=> ? <- ?; rewrite evalXPN.
-by move=> ?; rewrite eval_mkXi.
+elim: e => //= [? <-|? <- ? <-|? <- ? <-|? <- ?|?].
+- exact: evalNP.
+- exact: evalDP.
+- exact: evalMP.
+- exact: evalXPN.
+exact: eval_mkXi.
 Qed.
 
 Lemma eval_norm e : PtoR 1 (norm e) = eval e.
 Proof.
-rewrite eval_norm_aux; elim: e => //=.
-- by move=> ? -> ? ->.
-- by move=> ? -> ? ->.
-- by move=> ? ->.
-by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
+rewrite eval_norm_aux; elim: e => //= [? ->|? -> ? ->|? -> ? ->|? ->|?]//=.
+by rewrite Pos.add_1_r Pos.pred_succ.
 Qed.
 
 Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
 Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
 
-End CSemiRing.
+End CAlmostRing.
+End CAlmostRing.
+
+(* Commutative semirings *)
+Module CSemiRing.
+Import CPol CAlmostRing.
 
 Lemma soundN (R : comPzSemiRingType) (vm : positive -> R) lhs rhs :
-  eqbP N.eqb (norm N.eqb N0 N.one N.add N.mul lhs)
-    (norm N.eqb N0 N.one N.add N.mul rhs) ->
-  RingSyntax.eval 0 1 (fun=> 0) +%R  *%R (fun x n => x ^+ N.to_nat n)
+  eqbP N.eqb (norm N.eqb N0 N.one idfun N.add N.mul lhs)
+    (norm N.eqb N0 N.one idfun N.add N.mul rhs) ->
+  RingSyntax.eval 0 1 idfun +%R  *%R (fun x n => x ^+ N.to_nat n)
     (fun n => (N.to_nat n)%:R) vm lhs =
-  RingSyntax.eval 0 1 (fun=> 0) +%R  *%R (fun x n => x ^+ N.to_nat n)
+  RingSyntax.eval 0 1 idfun +%R  *%R (fun x n => x ^+ N.to_nat n)
     (fun n => (N.to_nat n)%:R) vm rhs.
 Proof.
-apply: sound => //.
-- by move=> n m /N.eqb_eq ->.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> ? ?; apply: mulrC.
+apply: sound => //= [? ? /N.eqb_eq->|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+by apply: mulrC.
 Qed.
 
 End CSemiRing.
 
 (* Commutative rings *)
 Module CRing.
-Import CPol.
-
-Section CRing.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
-Context (CtoR_0 : CtoR zeroC = 0).
-Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
-Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
-Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Context (vm_comm : forall x i, GRing.comm x (vm i)).
-
-Abbreviation t := (t C).
-Abbreviation zeroP := (@zeroP C zeroC).
-Abbreviation oneP := (@oneP C oneC).
-Abbreviation mkXi := (@mkXi C zeroC oneC).
-Abbreviation oppP := (@oppP C oppC).
-Abbreviation addP := (@addP C eqbC zeroC addC).
-Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Abbreviation PtoR := (evalP CtoR vm).
-
-Arguments CPol.evalP : simpl never.
-
-(* Normalisation *)
-Definition norm :=
-  RingSyntax.eval zeroP oneP oppP addP mulP powPN (@Pc C) mkXi.
-
-Definition eval_aux s :=
-  @RingSyntax.eval C R 0 1 -%R +%R *%R (fun x n => x ^+ N.to_nat n)
-    CtoR (fun i => vm (Pos.pred (Pos.add i s))).
-Definition eval :=
-  @RingSyntax.eval C R 0 1 -%R +%R *%R (fun x n => x ^+ N.to_nat n) CtoR vm.
-
-Lemma eval_norm_aux s e : PtoR s (norm e) = eval_aux s e.
-Proof.
-elim: e => //=.
-- by move=> ? <-; rewrite evalNP.
-- by move=> ? <- ? <-; rewrite evalDP.
-- by move=> ? <- ? <-; rewrite evalMP.
-- by move=> ? <- ?; rewrite evalXPN.
-by move=> ?; rewrite eval_mkXi.
-Qed.
-
-Lemma eval_norm e : PtoR 1 (norm e) = eval e.
-Proof.
-rewrite eval_norm_aux; elim: e => //=.
-- by move=> ? ->.
-- by move=> ? -> ? ->.
-- by move=> ? -> ? ->.
-- by move=> ? ->.
-by move => ?; rewrite Pos.add_1_r Pos.pred_succ.
-Qed.
-
-Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
-
-End CRing.
+Import CPol CAlmostRing.
 
 Lemma soundZ (R : comPzRingType) (vm : positive -> R) lhs rhs :
   eqbP Z.eqb (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul lhs)
@@ -289,27 +234,28 @@ Lemma soundZ (R : comPzRingType) (vm : positive -> R) lhs rhs :
   RingSyntax.eval 0 1 -%R +%R *%R (fun x n => x ^+ N.to_nat n)
     (fun n => (int_of_Z n)%:~R) vm rhs.
 Proof.
-apply: sound => //.
-- by move=> n m /Z.eqb_eq ->.
-- by move=> ?; rewrite 2!rmorphN.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> ? ?; apply: mulrC.
+apply: sound => //= [? ? /Z.eqb_eq->|?|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphN.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+exact: mulrC.
 Qed.
 
 End CRing.
 
-(* Non-commutative semirings *)
-Module NCSemiRing.
+(* Non-commutative almost-rings *)
+Module NCAlmostRing.
 Import NCPol.
 
-Section NCSemiRing.
+Section NCAlmostRing.
 Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (CtoR : C -> R) (vm : positive -> R).
+Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R).
+Context (CtoR : C -> R) (vm : positive -> R).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
@@ -319,6 +265,7 @@ Abbreviation zeroP := (@zeroP C zeroC).
 Abbreviation oneP := (@oneP C oneC).
 Abbreviation mkPX := (@mkPX C eqbC zeroC).
 Abbreviation mkXi := (@mkXi C zeroC oneC).
+Abbreviation oppP := (@oppP C oppC).
 Abbreviation addCP := (@addCP C addC).
 Abbreviation addPX := (@addPX C eqbC zeroC).
 Abbreviation addP := (@addP C eqbC zeroC addC).
@@ -332,90 +279,50 @@ Abbreviation PtoR := (@evalP C R CtoR vm).
 Implicit Types (P Q : t).
 
 Definition norm :=
-  RingSyntax.eval zeroP oneP (fun=> zeroP) addP mulP powPN (@Pc C) mkXi.
+  RingSyntax.eval zeroP oneP oppP addP mulP powPN (@Pc C) mkXi.
 
 Definition eval :=
-  @RingSyntax.eval C R 0 1 (fun=> 0) +%R *%R (fun x n => x ^+ N.to_nat n)
-    CtoR vm.
+  @RingSyntax.eval C R 0 1 oppR +%R *%R (fun x n => x ^+ N.to_nat n) CtoR vm.
 
 Lemma eval_norm e : PtoR (norm e) = eval e.
 Proof.
-elim: e => //.
-- by move=> /= ? <- ? <-; rewrite evalDP.
-- by move=> /= ? <- ? <-; rewrite evalMP.
-- by move=> /= ? <- ?; rewrite evalXPN.
-by move=> ?; rewrite eval_mkXi.
+elim: e => //= [? <-|? <- ? <-|? <- ? <-|? <- ?|?].
+- exact: evalNP.
+- exact: evalDP.
+- exact: evalMP.
+- exact: evalXPN.
+exact: eval_mkXi.
 Qed.
 
 Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
 Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
 
-End NCSemiRing.
+End NCAlmostRing.
+End NCAlmostRing.
+
+(* Non-commutative semirings *)
+Module NCSemiRing.
+Import NCPol NCAlmostRing.
 
 Lemma soundN (R : pzSemiRingType) (vm : positive -> R) lhs rhs :
-  eqbP N.eqb (norm N.eqb N0 N.one N.add N.mul lhs)
-    (norm N.eqb N0 N.one N.add N.mul rhs) ->
-  RingSyntax.eval 0 1 (fun=> 0) +%R  *%R (fun x n => x ^+ N.to_nat n)
+  eqbP N.eqb (norm N.eqb N0 N.one idfun N.add N.mul lhs)
+    (norm N.eqb N0 N.one idfun N.add N.mul rhs) ->
+  RingSyntax.eval 0 1 idfun +%R *%R (fun x n => x ^+ N.to_nat n)
     (fun n => (N.to_nat n)%:R) vm lhs =
-  RingSyntax.eval 0 1 (fun=> 0) +%R  *%R (fun x n => x ^+ N.to_nat n)
+  RingSyntax.eval 0 1 idfun +%R *%R (fun x n => x ^+ N.to_nat n)
     (fun n => (N.to_nat n)%:R) vm rhs.
 Proof.
-apply: sound => //.
-- by move=> n m /N.eqb_eq ->.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> i c; exact/commr_nat.
+apply: sound => //= [? ? /N.eqb_eq->|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+exact/commr_nat.
 Qed.
 
 End NCSemiRing.
 
 (* Non-commutative rings *)
 Module NCRing.
-Import NCPol.
-
-Section NCRing.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-Context (R : pzRingType) (CtoR : C -> R) (vm : positive -> R).
-Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
-Context (CtoR_0 : CtoR zeroC = 0).
-Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
-Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
-Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
-
-Abbreviation t := (t C).
-Abbreviation zeroP := (@zeroP C zeroC).
-Abbreviation oneP := (@oneP C oneC).
-Abbreviation mkXi := (@mkXi C zeroC oneC).
-Abbreviation oppP := (@oppP C oppC).
-Abbreviation addP := (@addP C eqbC zeroC addC).
-Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-Abbreviation PtoR := (@evalP C R CtoR vm).
-
-Implicit Types (P Q : t).
-
-Definition norm := RingSyntax.eval zeroP oneP oppP addP mulP powPN (@Pc C) mkXi.
-
-Definition eval :=
-      @RingSyntax.eval C R 0 1 -%R +%R *%R (fun x n => x ^+ N.to_nat n) CtoR vm.
-
-Lemma eval_norm e : PtoR (norm e) = eval e.
-Proof.
-elim: e => //.
-- by move=> /= ? <-; rewrite evalNP.
-- by move=> /= ? <- ? <-; rewrite evalDP.
-- by move=> /= ? <- ? <-; rewrite evalMP.
-- by move=> /= ? <- ?; rewrite evalXPN.
-by move=> ?; rewrite eval_mkXi.
-Qed.
-
-Lemma sound lhs rhs : eqbP eqbC (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by rewrite -!eval_norm; apply/congr_eval. Qed.
-
-End NCRing.
+Import NCPol NCAlmostRing.
 
 Lemma soundZ (R : pzRingType) (vm : positive -> R) lhs rhs :
   eqbP Z.eqb (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul lhs)
@@ -425,114 +332,27 @@ Lemma soundZ (R : pzRingType) (vm : positive -> R) lhs rhs :
   RingSyntax.eval 0 1 -%R +%R *%R (fun x n => x ^+ N.to_nat n)
     (fun n => (int_of_Z n)%:~R) vm rhs.
 Proof.
-apply: sound => //.
-- by move=> n m /Z.eqb_eq ->.
-- by move=> ?; rewrite 2!rmorphN.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> i c; exact/commr_int.
+apply: sound => //= [? ? /Z.eqb_eq->|?|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphN.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+exact/commr_int.
 Qed.
 
 End NCRing.
 
-(* Left semimodule over a commutative semiring *)
-Module CSemiModule.
-Section CSemiModule.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
-Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
-Context (CtoR_0 : CtoR zeroC = 0).
-Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
-Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Context (comm_vmR : forall x i, GRing.comm x (vmR i)).
-
-(* Commutative polynomials *)
-Abbreviation Pol := (CPol.t C).
-Abbreviation eqbP := (@CPol.eqbP C eqbC).
-Abbreviation zeroP := (@CPol.zeroP C zeroC).
-Abbreviation oneP := (@CPol.oneP C oneC).
-Abbreviation addP := (@CPol.addP C eqbC zeroC addC).
-Abbreviation mulP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Abbreviation PtoR := (@CPol.evalP C R CtoR vmR 1).
-
-Let PtoR_D := CPol.evalDP vmR eqbCsound CtoR_0 CtoR_D 1.
-Let PtoR_M := CPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vmR 1.
-Let eqbPsound := CPol.congr_eval vmR eqbCsound 1.
-
-(* Free semimodule *)
-Abbreviation Mod := (Mod.t Pol).
-Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
-Abbreviation zeroM := (@Mod.MO Pol).
-Abbreviation mkXi := (@Mod.mkXi Pol oneP).
-Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
-Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
-Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
-
-Implicit Types (P Q : Pol) (M : Mod).
-
-Definition norm :=
-  @ModuleSyntax.eval (RingSyntax.t C) Mod zeroM (fun => zeroM) addM
-    (fun e => scaleM (@CSemiRing.norm C eqbC zeroC oneC addC mulC e)) mkXi.
-
-Definition eval_aux s :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 (fun=> 0) +%R
-    (fun c v => @CSemiRing.eval C R CtoR vmR c *: v)
-    (fun i => vmU (Pos.pred (Pos.add i s))).
-
-Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
-Proof.
-elim: e s => //= [e1 IHe1 e2 IHe2|e1 e2 IHe2|i] s.
-- by rewrite -IHe1 -IHe2 Mod.evalDM.
-- by rewrite -IHe2 Mod.eval_scaleM// CSemiRing.eval_norm.
-by rewrite CPol.eval1P// scale1r addr0.
-Qed.
-
-Definition eval :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 (fun=> 0) +%R
-    (fun c v => @CSemiRing.eval C R CtoR vmR c *: v) vmU.
-
-Lemma eval_norm e : MtoU 1 (norm e) = eval e.
-Proof.
-rewrite eval_norm_aux; elim: e => /= [||? -> ? ->|? ? ->|i]//=.
-by rewrite Pos.add_1_r Pos.pred_succ.
-Qed.
-
-Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
-
-End CSemiModule.
-
-Lemma soundN (R : comPzSemiRingType) (U : lSemiModType R)
-  (vmR : positive -> R) (vmU : positive -> U)
-  (lhs rhs : ModuleSyntax.t (RingSyntax.t N)) :
-  Mod.eqbM (CPol.eqbP N.eqb) (norm N.eqb N0 N.one N.add N.mul lhs)
-    (norm N.eqb N0 N.one N.add N.mul rhs) ->
-  eval (fun n => (N.to_nat n)%:R) vmR vmU lhs =
-    eval (fun n => (N.to_nat n)%:R) vmR vmU rhs.
-Proof.
-apply: sound => //.
-- by move=> n m /N.eqb_eq ->.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> ? ?; apply: mulrC.
-Qed.
-
-End CSemiModule.
-
-(* Left module over a commutative ring *)
-Module CModule.
-Section CModule.
+(* Left almost-module over a commutative almost-ring *)
+Module CAlmostModule.
+Section CAlmostModule.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
-Context (vmR : positive -> R) (vmU : positive -> U).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R).
+Context (U : lSemiModType R) (oppU : lSemiModOpp oppR U).
+Context (CtoR : C -> R) (vmR : positive -> R) (vmU : positive -> U).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vmR : forall x i, GRing.comm x (vmR i)).
@@ -552,7 +372,7 @@ Let PtoR_D := CPol.evalDP vmR eqbCsound CtoR_0 CtoR_D 1.
 Let PtoR_M := CPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vmR 1.
 Let eqbPsound := CPol.congr_eval vmR eqbCsound 1.
 
-(* Free module *)
+(* Free semimodule *)
 Abbreviation Mod := (Mod.t Pol).
 Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
 Abbreviation zeroM := (@Mod.MO Pol).
@@ -566,25 +386,26 @@ Implicit Types (P Q : Pol) (M : Mod).
 
 Definition norm :=
   @ModuleSyntax.eval (RingSyntax.t C) Mod zeroM oppM addM
-    (fun e => scaleM (@CRing.norm C eqbC zeroC oneC oppC addC mulC e)) mkXi.
+    (fun e => scaleM (@CAlmostRing.norm C eqbC zeroC oneC oppC addC mulC e))
+    mkXi.
 
 Definition eval_aux s :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 -%R +%R
-    (fun c v => @CRing.eval C R CtoR vmR c *: v)
+  @ModuleSyntax.eval (RingSyntax.t C) U 0 oppU +%R
+    (fun c v => @CAlmostRing.eval C R oppR CtoR vmR c *: v)
     (fun i => vmU (Pos.pred (Pos.add i s))).
 
 Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
 Proof.
 elim: e s => //= [e1 IHe1|e1 IHe1 e2 IHe2|e1 e2 IHe2|i] s.
-- by rewrite -IHe1 Mod.evalNM.
+- by rewrite -IHe1; exact/Mod.evalNM.
 - by rewrite -IHe1 -IHe2 Mod.evalDM.
-- by rewrite -IHe2 Mod.eval_scaleM// CRing.eval_norm.
+- by rewrite -IHe2 Mod.eval_scaleM//; congr *:%R; exact/CAlmostRing.eval_norm.
 by rewrite CPol.eval1P// scale1r addr0.
 Qed.
 
 Definition eval :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 -%R +%R
-    (fun c v => @CRing.eval C R CtoR vmR c *: v) vmU.
+  @ModuleSyntax.eval (RingSyntax.t C) U 0 oppU +%R
+    (fun c v => @CAlmostRing.eval C R oppR CtoR vmR c *: v) vmU.
 
 Lemma eval_norm e : MtoU 1 (norm e) = eval e.
 Proof.
@@ -595,124 +416,62 @@ Qed.
 Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
 Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
 
-End CModule.
+End CAlmostModule.
+End CAlmostModule.
+
+(* Left semimodule over a commutative semiring *)
+Module CSemiModule.
+Import CAlmostModule.
+
+Lemma soundN (R : comPzSemiRingType) (U : lSemiModType R)
+  (vmR : positive -> R) (vmU : positive -> U)
+  (lhs rhs : ModuleSyntax.t (RingSyntax.t N)) :
+  Mod.eqbM (CPol.eqbP N.eqb) (norm N.eqb N0 N.one idfun N.add N.mul lhs)
+    (norm N.eqb N0 N.one idfun N.add N.mul rhs) ->
+  eval idfun (fun n => (N.to_nat n)%:R) vmR vmU lhs =
+    eval idfun (fun n => (N.to_nat n)%:R) vmR vmU rhs.
+Proof.
+apply: sound => //= [? ? /N.eqb_eq->|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+exact: mulrC.
+Qed.
+
+End CSemiModule.
+
+(* Left module over a commutative ring *)
+Module CModule.
+Import CAlmostModule.
 
 Lemma soundZ (R : comPzRingType) (U : lmodType R)
   (vmR : positive -> R) (vmU : positive -> U)
   (lhs rhs : ModuleSyntax.t (RingSyntax.t Z)) :
   Mod.eqbM (CPol.eqbP Z.eqb) (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul lhs)
     (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul rhs) ->
-  eval (fun n => (int_of_Z n)%:~R) vmR vmU lhs =
-    eval (fun n => (int_of_Z n)%:~R) vmR vmU rhs.
+  eval -%R (fun n => (int_of_Z n)%:~R) vmR vmU lhs =
+    eval -%R (fun n => (int_of_Z n)%:~R) vmR vmU rhs.
 Proof.
-apply: sound => //.
-- by move=> n m /Z.eqb_eq->.
-- by move=> ?; rewrite 2!rmorphN.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> ? ?; apply: mulrC.
+apply: sound => //= [? ? /Z.eqb_eq->|?|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphN.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+exact: mulrC.
 Qed.
 
 End CModule.
 
-(* Left semimodule over a non-commutative semiring *)
-Module NCSemiModule.
-Section NCSemiModule.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (U : lSemiModType R) (CtoR : C -> R).
-Context (vmR : positive -> R) (vmU : positive -> U).
-Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
-Context (CtoR_0 : CtoR zeroC = 0).
-Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
-Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-Context (comm_vm_CtoR : forall i c, GRing.comm (vmR i) (CtoR c)).
-
-(* Non-commutative polynomials *)
-Abbreviation Pol := (NCPol.t C).
-Abbreviation eqbP := (@NCPol.eqbP C eqbC).
-Abbreviation zeroP := (@NCPol.zeroP C zeroC).
-Abbreviation oneP := (@NCPol.oneP C oneC).
-Abbreviation addP := (@NCPol.addP C eqbC zeroC addC).
-Abbreviation mulP := (@NCPol.mulP C eqbC zeroC oneC addC mulC).
-Abbreviation PtoR := (@NCPol.evalP C R CtoR vmR).
-
-Let PtoR_D := NCPol.evalDP vmR eqbCsound CtoR_0 CtoR_D.
-Let PtoR_M := NCPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vm_CtoR.
-Let eqbPsound := NCPol.congr_eval vmR eqbCsound.
-
-(* Free semimodule *)
-Abbreviation Mod := (Mod.t Pol).
-Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
-Abbreviation zeroM := (@Mod.MO Pol).
-Abbreviation mkXi := (@Mod.mkXi Pol oneP).
-Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
-Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
-Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
-
-Implicit Types (P Q : Pol) (M : Mod).
-
-Definition norm :=
-  @ModuleSyntax.eval (RingSyntax.t C) Mod zeroM (fun => zeroM) addM
-    (fun e => scaleM (@NCSemiRing.norm C eqbC zeroC oneC addC mulC e)) mkXi.
-
-Definition eval_aux s :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 (fun=> 0) +%R
-    (fun c v => @NCSemiRing.eval C R CtoR vmR c *: v)
-    (fun i => vmU (Pos.pred (Pos.add i s))).
-
-Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
-Proof.
-elim: e s => //= [e1 IHe1 e2 IHe2|e1 e2 IHe2|i] s.
-- by rewrite -IHe1 -IHe2 Mod.evalDM.
-- by rewrite -IHe2 Mod.eval_scaleM// NCSemiRing.eval_norm.
-by rewrite NCPol.eval1P// scale1r addr0.
-Qed.
-
-Definition eval :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 (fun=> 0) +%R
-    (fun c v => @NCSemiRing.eval C R CtoR vmR c *: v) vmU.
-
-Lemma eval_norm e : MtoU 1 (norm e) = eval e.
-Proof.
-rewrite eval_norm_aux; elim: e => /= [||? -> ? ->|? ? ->|i]//=.
-by rewrite Pos.add_1_r Pos.pred_succ.
-Qed.
-
-Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
-
-End NCSemiModule.
-
-Lemma soundN (R : pzSemiRingType) (U : lSemiModType R)
-  (vmR : positive -> R) (vmU : positive -> U)
-  (lhs rhs : ModuleSyntax.t (RingSyntax.t N)) :
-  Mod.eqbM (NCPol.eqbP N.eqb) (norm N.eqb N0 N.one N.add N.mul lhs)
-    (norm N.eqb N0 N.one N.add N.mul rhs) ->
-  eval (fun n => (N.to_nat n)%:R) vmR vmU lhs =
-    eval (fun n => (N.to_nat n)%:R) vmR vmU rhs.
-Proof.
-apply: sound => //.
-- by move=> n m /N.eqb_eq ->.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> ? ?; exact: commr_nat.
-Qed.
-
-End NCSemiModule.
-
-(* Left module over a non-commutative ring *)
-Module NCModule.
-Section NCModule.
+(* Left almost-module over a non-commutative almost-ring *)
+Module NCAlmostModule.
+Section NCAlmostModule.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-Context (R : pzRingType) (U : lmodType R) (CtoR : C -> R).
-Context (vmR : positive -> R) (vmU : positive -> U).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R).
+Context (U : lSemiModType R) (oppU : lSemiModOpp oppR U).
+Context (CtoR : C -> R) (vmR : positive -> R) (vmU : positive -> U).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vmR i) (CtoR c)).
@@ -732,7 +491,7 @@ Let PtoR_D := NCPol.evalDP vmR eqbCsound CtoR_0 CtoR_D.
 Let PtoR_M := NCPol.evalMP eqbCsound CtoR_0 CtoR_1 CtoR_D CtoR_M comm_vm_CtoR.
 Let eqbPsound := NCPol.congr_eval vmR eqbCsound.
 
-(* Free module *)
+(* Free semimodule *)
 Abbreviation Mod := (Mod.t Pol).
 Abbreviation eqbM := (@Mod.eqbM Pol eqbP).
 Abbreviation zeroM := (@Mod.MO Pol).
@@ -746,25 +505,26 @@ Implicit Types (P Q : Pol) (M : Mod).
 
 Definition norm :=
   @ModuleSyntax.eval (RingSyntax.t C) Mod zeroM oppM addM
-    (fun e => scaleM (@NCRing.norm C eqbC zeroC oneC oppC addC mulC e)) mkXi.
+    (fun e => scaleM (@NCAlmostRing.norm C eqbC zeroC oneC oppC addC mulC e))
+    mkXi.
 
 Definition eval_aux s :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 -%R +%R
-    (fun c v => @NCRing.eval C R CtoR vmR c *: v)
+  @ModuleSyntax.eval (RingSyntax.t C) U 0 oppU +%R
+    (fun c v => @NCAlmostRing.eval C R oppR CtoR vmR c *: v)
     (fun i => vmU (Pos.pred (Pos.add i s))).
 
 Lemma eval_norm_aux s e : MtoU s (norm e) = eval_aux s e.
 Proof.
 elim: e s => //= [e1 IHe1|e1 IHe1 e2 IHe2|e1 e2 IHe2|i] s.
-- by rewrite -IHe1 Mod.evalNM.
+- by rewrite -IHe1; exact/Mod.evalNM.
 - by rewrite -IHe1 -IHe2 Mod.evalDM.
-- by rewrite -IHe2 Mod.eval_scaleM// NCRing.eval_norm.
+- by rewrite -IHe2 Mod.eval_scaleM//; congr *:%R; exact/NCAlmostRing.eval_norm.
 by rewrite NCPol.eval1P// scale1r addr0.
 Qed.
 
 Definition eval :=
-  @ModuleSyntax.eval (RingSyntax.t C) U 0 -%R +%R
-    (fun c v => @NCRing.eval C R CtoR vmR c *: v) vmU.
+  @ModuleSyntax.eval (RingSyntax.t C) U 0 oppU +%R
+    (fun c v => @NCAlmostRing.eval C R oppR CtoR vmR c *: v) vmU.
 
 Lemma eval_norm e : MtoU 1 (norm e) = eval e.
 Proof.
@@ -775,153 +535,62 @@ Qed.
 Lemma sound lhs rhs : eqbM (norm lhs) (norm rhs) -> eval lhs = eval rhs.
 Proof. by rewrite -!eval_norm; apply/Mod.congr_eval. Qed.
 
-End NCModule.
+End NCAlmostModule.
+End NCAlmostModule.
+
+(* Left semimodule over a non-commutative semiring *)
+Module NCSemiModule.
+Import NCAlmostModule.
+
+Lemma soundN (R : pzSemiRingType) (U : lSemiModType R)
+  (vmR : positive -> R) (vmU : positive -> U)
+  (lhs rhs : ModuleSyntax.t (RingSyntax.t N)) :
+  Mod.eqbM (NCPol.eqbP N.eqb) (norm N.eqb N0 N.one idfun N.add N.mul lhs)
+    (norm N.eqb N0 N.one idfun N.add N.mul rhs) ->
+  eval idfun (fun n => (N.to_nat n)%:R) vmR vmU lhs =
+    eval idfun (fun n => (N.to_nat n)%:R) vmR vmU rhs.
+Proof.
+apply: sound => //= [? ? /N.eqb_eq->|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+exact: commr_nat.
+Qed.
+
+End NCSemiModule.
+
+(* Left module over a non-commutative ring *)
+Module NCModule.
+Import NCAlmostModule.
 
 Lemma soundZ (R : pzRingType) (U : lmodType R)
   (vmR : positive -> R) (vmU : positive -> U)
   (lhs rhs : ModuleSyntax.t (RingSyntax.t Z)) :
   Mod.eqbM (NCPol.eqbP Z.eqb) (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul lhs)
     (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul rhs) ->
-  eval (fun n => (int_of_Z n)%:~R) vmR vmU lhs =
-    eval (fun n => (int_of_Z n)%:~R) vmR vmU rhs.
+  eval -%R (fun n => (int_of_Z n)%:~R) vmR vmU lhs =
+    eval -%R (fun n => (int_of_Z n)%:~R) vmR vmU rhs.
 Proof.
-apply: sound => //.
-- by move=> n m /Z.eqb_eq->.
-- by move=> ?; rewrite 2!rmorphN.
-- by move=> ? ?; rewrite 2!rmorphD.
-- by move=> ? ?; rewrite 2!rmorphM.
-by move=> ? ?; exact: commr_int.
+apply: sound => //= [? ? /Z.eqb_eq->|?|? ?|? ?|? ?]//=.
+- by rewrite 2!rmorphN.
+- by rewrite 2!rmorphD.
+- by rewrite 2!rmorphM.
+exact: commr_int.
 Qed.
 
 End NCModule.
 
-(* Non-commutative two-sided semialgebra *)
-Module SemiAlgebra.
-Section SemiAlgebra.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (CtoR : C -> R) (vmR : positive -> R).
-Context (A : pzSemiAlgType R) (vmA : positive -> A).
-Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
-Context (CtoR_0 : CtoR zeroC = 0).
-Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
-Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
-
-Let CtoA := GRing.in_alg A \o CtoR.
-Let eqbCsound' c c' : eqbC c c' -> CtoA c = CtoA c'.
-Proof. by rewrite /CtoA/= => /eqbCsound->. Qed.
-Let CtoA_0 : CtoA zeroC = 0. Proof. by rewrite /CtoA/= CtoR_0 scale0r. Qed.
-Let CtoA_1 : CtoA oneC = 1.  Proof. by rewrite /CtoA/= CtoR_1 scale1r. Qed.
-Let CtoA_D : {morph CtoA : x y / addC x y >-> x + y}.
-Proof. by move=> ? ?; rewrite /CtoA/= CtoR_D scalerDl. Qed.
-Let CtoA_M : {morph CtoA : x y / mulC x y >-> x * y}.
-Proof. by move=> ? ?; rewrite /CtoA/= CtoR_M mulr_algl scalerA. Qed.
-
-(* Commutative polynomials *)
-Abbreviation CPol := (CPol.t C).
-Abbreviation eqbCP := (@CPol.eqbP C eqbC).
-Abbreviation zeroCP := (@CPol.zeroP C zeroC).
-Abbreviation oneCP := (@CPol.oneP C oneC).
-Abbreviation addCP := (@CPol.addP C eqbC zeroC addC).
-Abbreviation mulCP := (@CPol.mulP C eqbC zeroC oneC addC mulC).
-Abbreviation CPtoR := (@CPol.evalP C R CtoR vmR 1).
-
-Let commAR (x : R) (y : A) : GRing.comm y x%:A.
-Proof. exact/commr_sym/comm_alg. Qed.
-
-Let eqbCPsound (P Q : CPol) : eqbCP P Q -> (CPtoR P)%:A = (CPtoR Q)%:A :> A.
-Proof. by move=> /CPol.congr_eval ->. Qed.
-
-Abbreviation CPtoA := (@CPol.evalP C A CtoA (vmR \; *:%R^~ 1) 1).
-
-Lemma CPtoAE (P : CPol) : CPtoA P = (CPtoR P)%:A.
-Proof.
-elim: P xH => //= i j P IHP Q IHQ s.
-by rewrite -in_algE rmorphD rmorphM rmorphXn/=; congr (_ * _ + _).
-Qed.
-
-Let CPtoR_D : {morph GRing.in_alg A \o CPtoR : x y / addCP x y >-> x + y}.
-Proof. by move=> ? ? /=; rewrite -!CPtoAE CPol.evalDP. Qed.
-
-Let CPtoR_M : {morph GRing.in_alg A \o CPtoR : x y / mulCP x y >-> x * y}.
-Proof. by move=> ? ? /=; rewrite -!CPtoAE CPol.evalMP /=. Qed.
-
-(* Non-commutative polynomials over commutative polynomials *)
-Abbreviation Pol := (NCPol.t CPol).
-Abbreviation eqbNP := (@NCPol.eqbP CPol eqbCP).
-Abbreviation Pc := (fun c => @NCPol.Pc CPol (@CPol.Pc C c)).
-Abbreviation mkNXi := (@NCPol.mkXi CPol zeroCP oneCP).
-Abbreviation zeroNP := (@NCPol.zeroP CPol zeroCP).
-Abbreviation oneNP := (@NCPol.oneP CPol oneCP).
-Abbreviation addNP := (@NCPol.addP CPol eqbCP zeroCP addCP).
-Abbreviation mulCNP := (@NCPol.mulCP CPol eqbCP zeroCP oneCP mulCP).
-Abbreviation mulNP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
-Abbreviation powNPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
-Abbreviation NPtoA := (@NCPol.evalP CPol A (fun e => (CPtoR e)%:A) vmA).
-
-Implicit Types (P Q : Pol).
-
-Definition norm :=
-  @AlgebraSyntax.eval (RingSyntax.t C) Pol
-    zeroNP oneNP (fun => zeroNP) addNP mulNP
-    (fun e => mulCNP (@CSemiRing.norm C eqbC zeroC oneC addC mulC e))
-    powNPN mkNXi.
-
-Definition eval :=
-  @AlgebraSyntax.eval (RingSyntax.t C) A
-    0 1 (fun=> 0) +%R *%R (fun c a => @CSemiRing.eval C R CtoR vmR c *: a)
-    (fun x n => x ^+ N.to_nat n) vmA.
-
-Lemma eval_norm e : NPtoA (norm e) = eval e.
-Proof.
-elim: e => //= [? <- ? <-|? <- ? <-| e ? <-|? <- ?|?].
-- exact: NCPol.evalDP.
-- exact: NCPol.evalMP.
-- rewrite NCPol.evalMCP// -CPtoAE -[RHS]mulr_algl CSemiRing.eval_norm//=.
-  congr *%R; elim: e => //=[||_ _|? -> ? ->|? -> ? ->|? -> ?].
-  + by rewrite scale0r.
-  + by rewrite scale1r.
-  + by rewrite scale0r.
-  + by rewrite scalerDl.
-  + by rewrite -[RHS]in_algE rmorphM.
-  by rewrite -[RHS]in_algE rmorphXn.
-- exact: NCPol.evalXPN.
-by rewrite NCPol.eval_mkXi// (CPol.eval0P, CPol.eval1P)// (scale0r, scale1r).
-Qed.
-
-Lemma sound lhs rhs : eqbNP (norm lhs) (norm rhs) -> eval lhs = eval rhs.
-Proof. by rewrite -!eval_norm; apply/NCPol.congr_eval. Qed.
-
-End SemiAlgebra.
-
-Lemma soundN (R : pzSemiRingType) (A : pzSemiAlgType R)
-  (vmR : positive -> R) (vmA : positive -> A)
-  (lhs rhs : AlgebraSyntax.t (RingSyntax.t N)) :
-  NCPol.eqbP (CPol.eqbP N.eqb) (norm N.eqb N0 N.one N.add N.mul lhs)
-    (norm N.eqb N0 N.one N.add N.mul rhs) ->
-  eval (fun n => (N.to_nat n)%:R) vmR vmA lhs =
-    eval (fun n => (N.to_nat n)%:R) vmR vmA rhs.
-Proof.
-apply: sound => //.
-- by move=> n m /N.eqb_eq ->.
-- by move=> ? ?; rewrite 2!rmorphD.
-by move=> ? ?; rewrite 2!rmorphM.
-Qed.
-
-End SemiAlgebra.
-
-(* Non-commutative two-sided algebra *)
-Module Algebra.
-Section Algebra.
+(* Non-commutative two-sided almost-algebra over a almost-ring *)
+Module AlmostAlgebra.
+Section AlmostAlgebra.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-Context (R : pzRingType) (CtoR : C -> R) (vmR : positive -> R).
-Context (A : pzAlgType R) (vmA : positive -> A).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R).
+Context (A : pzSemiAlgType R) (oppA : lSemiAlgOpp oppR A).
+Context (CtoR : C -> R) (vmR : positive -> R) (vmA : positive -> A).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
-Context (CtoR_N : {morph CtoR : x / oppC x >-> - x}).
+Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
@@ -930,8 +599,8 @@ Let eqbCsound' c c' : eqbC c c' -> CtoA c = CtoA c'.
 Proof. by rewrite /CtoA/= => /eqbCsound->. Qed.
 Let CtoA_0 : CtoA zeroC = 0. Proof. by rewrite /CtoA/= CtoR_0 scale0r. Qed.
 Let CtoA_1 : CtoA oneC = 1.  Proof. by rewrite /CtoA/= CtoR_1 scale1r. Qed.
-Let CtoA_N : {morph CtoA : x / oppC x >-> - x}.
-Proof. by move=> ?; rewrite /CtoA/= CtoR_N scaleNr. Qed.
+Let CtoA_N : {morph CtoA : x / oppC x >-> oppA x}.
+Proof. by move=> ?; rewrite /CtoA/= CtoR_N -scaleNr'. Qed.
 Let CtoA_D : {morph CtoA : x y / addC x y >-> x + y}.
 Proof. by move=> ? ?; rewrite /CtoA/= CtoR_D scalerDl. Qed.
 Let CtoA_M : {morph CtoA : x y / mulC x y >-> x * y}.
@@ -955,10 +624,14 @@ Proof. by move=> /CPol.congr_eval ->. Qed.
 
 Abbreviation CPtoA := (@CPol.evalP C A CtoA (vmR \; *:%R^~ 1) 1).
 
-Let CPtoAE := SemiAlgebra.CPtoAE CtoR vmR A.
+Let CPtoAE (P : CPol) : CPtoA P = (CPtoR P)%:A.
+Proof.
+elim: P xH => //= i j P IHP Q IHQ s.
+by rewrite -in_algE rmorphD rmorphM rmorphXn/=; congr (_ * _ + _).
+Qed.
 
-Let CPtoR_N : {morph GRing.in_alg A \o CPtoR : x / oppCP x >-> - x}.
-Proof. by move=> ? /=; rewrite -!CPtoAE CPol.evalNP. Qed.
+Let CPtoR_N : {morph GRing.in_alg A \o CPtoR : x / oppCP x >-> oppA x}.
+Proof. by move=> ? /=; rewrite -!CPtoAE; apply/CPol.evalNP. Qed.
 
 Let CPtoR_D : {morph GRing.in_alg A \o CPtoR : x y / addCP x y >-> x + y}.
 Proof. by move=> ? ? /=; rewrite -!CPtoAE CPol.evalDP. Qed.
@@ -985,25 +658,26 @@ Implicit Types (P Q : Pol).
 Definition norm :=
   @AlgebraSyntax.eval (RingSyntax.t C) Pol
     zeroNP oneNP oppNP addNP mulNP
-    (fun e => mulCNP (@CRing.norm C eqbC zeroC oneC oppC addC mulC e))
+    (fun e => mulCNP (@CAlmostRing.norm C eqbC zeroC oneC oppC addC mulC e))
     powNPN mkNXi.
 
 Definition eval :=
   @AlgebraSyntax.eval (RingSyntax.t C) A
-    0 1 -%R +%R *%R (fun c a => @CRing.eval C R CtoR vmR c *: a)
+    0 1 oppA +%R *%R (fun c a => @CAlmostRing.eval C R oppR CtoR vmR c *: a)
     (fun x n => x ^+ N.to_nat n) vmA.
 
 Lemma eval_norm e : NPtoA (norm e) = eval e.
 Proof.
-elim: e => //= [? <-|? <- ? <-|? <- ? <-|e ? <-|? <- ?|?].
+elim: e => //= [? <-|? <- ? <-|? <- ? <-| e ? <-|? <- ?|?].
 - exact: NCPol.evalNP.
 - exact: NCPol.evalDP.
 - exact: NCPol.evalMP.
-- rewrite NCPol.evalMCP// -CPtoAE -[RHS]mulr_algl CRing.eval_norm//=.
-  congr *%R; elim: e => //=[||? ->|? -> ? ->|? -> ? ->|? -> ?].
+- rewrite NCPol.evalMCP// -CPtoAE -[RHS]mulr_algl.
+  rewrite (CAlmostRing.eval_norm _ _ _ CtoA_N) //=; congr *%R.
+  elim: e => //=[||? ->|? -> ? ->|? -> ? ->|? -> ?].
   + by rewrite scale0r.
   + by rewrite scale1r.
-  + by rewrite scaleNr.
+  + by rewrite -scaleNr'.
   + by rewrite scalerDl.
   + by rewrite -[RHS]in_algE rmorphM.
   by rewrite -[RHS]in_algE rmorphXn.
@@ -1014,21 +688,44 @@ Qed.
 Lemma sound lhs rhs : eqbNP (norm lhs) (norm rhs) -> eval lhs = eval rhs.
 Proof. by rewrite -!eval_norm; apply/NCPol.congr_eval. Qed.
 
-End Algebra.
+End AlmostAlgebra.
+End AlmostAlgebra.
+
+(* Non-commutative two-sided semialgebra *)
+Module SemiAlgebra.
+Import AlmostAlgebra.
+
+Lemma soundN (R : pzSemiRingType) (A : pzSemiAlgType R)
+  (vmR : positive -> R) (vmA : positive -> A)
+  (lhs rhs : AlgebraSyntax.t (RingSyntax.t N)) :
+  NCPol.eqbP (CPol.eqbP N.eqb) (norm N.eqb N0 N.one idfun N.add N.mul lhs)
+    (norm N.eqb N0 N.one idfun N.add N.mul rhs) ->
+  eval idfun (fun n => (N.to_nat n)%:R) vmR vmA lhs =
+    eval idfun (fun n => (N.to_nat n)%:R) vmR vmA rhs.
+Proof.
+apply: sound => //= [? ? /N.eqb_eq->|? ?|? ?]//=.
+  by rewrite 2!rmorphD.
+by rewrite 2!rmorphM.
+Qed.
+
+End SemiAlgebra.
+
+(* Non-commutative two-sided algebra *)
+Module Algebra.
+Import AlmostAlgebra.
 
 Lemma soundZ (R : pzRingType) (A : pzAlgType R)
   (vmR : positive -> R) (vmA : positive -> A)
   (lhs rhs : AlgebraSyntax.t (RingSyntax.t Z)) :
   NCPol.eqbP (CPol.eqbP Z.eqb) (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul lhs)
     (norm Z.eqb Z0 Z.one Z.opp Z.add Z.mul rhs) ->
-  eval (fun n => (int_of_Z n)%:~R) vmR vmA lhs =
-    eval (fun n => (int_of_Z n)%:~R) vmR vmA rhs.
+  eval -%R (fun n => (int_of_Z n)%:~R) vmR vmA lhs =
+    eval -%R (fun n => (int_of_Z n)%:~R) vmR vmA rhs.
 Proof.
-apply: sound => //.
-- by move=> n m /Z.eqb_eq ->.
-- by move=> ?; rewrite 2!rmorphN.
-- by move=> ? ?; rewrite 2!rmorphD.
-by move=> ? ?; rewrite 2!rmorphM.
+apply: sound => //= [? ? /Z.eqb_eq->|?|? ?|? ?]//=.
+- by rewrite 2!rmorphN.
+- by rewrite 2!rmorphD.
+by rewrite 2!rmorphM.
 Qed.
 
 End Algebra.

@@ -4,7 +4,7 @@ From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice.
 From mathcomp Require Import bigop nmodule rings_modules_and_algebras.
 From mathcomp Require Import finmap monalg.
 From mathcomp Require Import zify.
-From mathcomp Require Import BinInt_ext monalg_ext ncring_base.
+From mathcomp Require Import BinInt_ext monalg_ext pseudo_opposite ncring_base.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
