@@ -33,20 +33,18 @@ Import GRing.Theory.
 (* Computation-oriented representation of (non-commutative) polynomials       *)
 (******************************************************************************)
 Module NCPol.
-
-Section Def.
+Section OpsDef.
 Context (C : Type) (eqbC : C -> C -> bool).
+Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
 Inductive t : Type :=
   | Pc : C -> t
   (* [PX i n P Q] represents [X_i^n * P + Q] *)
   | PX : positive -> positive -> t -> t -> t.
 
-(* On normal forms:                                                           *)
-(* - [PX i n (PX i m P zeroP) Q] can be normalised to [PX i (n + m) P Q].     *)
-(* - For any [PX i n P1 (PX j m P2 P3)], [i] must be smaller than [j].        *)
+Implicit Types (P Q : t).
 
-Fixpoint eqbP (P P' : t) : bool :=
+Fixpoint eqbP P P' : bool :=
   match P, P' with
   | Pc c, Pc c' => eqbC c c'
   | PX i n P Q, PX i' n' P' Q' =>
@@ -55,23 +53,12 @@ Fixpoint eqbP (P P' : t) : bool :=
   end.
 
 Lemma eqbPcorrect : (forall c c' : C, eqbC c c' -> c = c') ->
-  forall P P' : t, eqbP P P' -> P = P'.
+  forall P P', eqbP P P' -> P = P'.
 Proof.
 move=> HeqbC; elim=> [c|i n P IHP Q IHQ] [c'|i' n' P' Q']//=.
   by move=> /HeqbC->.
-by move=> /and4P[/Pos.eqb_spec-> /Pos.eqb_spec-> /IHP-> /IHQ->].
+by move=> /and4P[/eqP-> /eqP-> /IHP-> /IHQ->].
 Qed.
-
-End Def.
-
-Section OpsDef.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-
-Abbreviation t := (t C).
-Abbreviation eqbP := (eqbP eqbC).
-
-Implicit Types (P Q : t).
 
 (* Polynomial operations *)
 
@@ -216,7 +203,7 @@ Fixpoint evalP P : R :=
 Lemma congr_eval P Q : eqbP eqbC P Q -> evalP P = evalP Q.
 Proof.
 elim: P Q => [c|i n P IHP Q IHQ] [c'|j m P' Q']//=; first exact: eqbCsound.
-by move=> /and4P[/Pos.eqb_spec<- /Pos.eqb_spec<- /IHP<- /IHQ<-].
+by move=> /and4P[/eqP<- /eqP<- /IHP<- /IHQ<-].
 Qed.
 
 Lemma eval_Pc c : evalP (Pc c) = CtoR c.
@@ -233,7 +220,7 @@ Lemma eval_mkPX i n P Q :
 Proof.
 case: P => [c|i' n' P [c'|i'' n'' P' P'']]/=; last by rewrite andbF.
   by have [/eqbCsound->|_]//= := ifP; rewrite CtoR_0 mulr0 add0r.
-have [[/Pos.eqb_spec<- /eqbCsound->]|]//= := andP.
+have [[/eqP<- /eqbCsound->]|]//= := andP.
 by rewrite CtoR_0 addr0 Pos2Nat.inj_add exprD mulrA.
 Qed.
 
@@ -253,11 +240,11 @@ move=> IHP; elim: Q n => [c|j m Ql IHQl Qr IHQr] n/=.
 have [_|_|<-] := Pos_compareP.
 - by rewrite eval_mkPX/= IHQr addrCA.
 - by rewrite eval_mkPX/=.
-have [->|k->|k->] := Z_pos_subP.
-- by rewrite eval_mkPX IHP mulrDr addrA.
+have [k->|k->|->] := Z_pos_subP.
 - rewrite eval_mkPX IHP eval_mkPX/= CtoR_0 addr0 mulrDr.
   by rewrite Pos2Nat.inj_add exprD mulrA addrA.
 - by rewrite eval_mkPX IHQl mulrDr Pos2Nat.inj_add exprD mulrA addrA.
+- by rewrite eval_mkPX IHP mulrDr addrA.
 Qed.
 
 Lemma evalDP P Q : evalP (addP P Q) = evalP P + evalP Q.
@@ -267,11 +254,12 @@ elim: Q => [c|j m Ql IHQl Qr IHQr]/=; first by rewrite evalDPC addrA addrAC.
 have [_|_|<-] := Pos_compareP.
 - by rewrite /= IHQr addrCA.
 - by rewrite /= IHPr addrA.
-have [->|k->|k->] := Z_pos_subP.
-- by rewrite eval_mkPX IHPl IHPr mulrDr addrACA.
+have [k->|k->|->] := Z_pos_subP.
 - rewrite eval_mkPX IHPl eval_mkPX IHPr/= CtoR_0 addr0 mulrDr addrACA.
   by rewrite Pos2Nat.inj_add exprD mulrA.
-by rewrite eval_mkPX evalDPX// IHPr mulrDr addrACA Pos2Nat.inj_add exprD mulrA.
+- rewrite eval_mkPX evalDPX// IHPr mulrDr addrACA.
+  by rewrite Pos2Nat.inj_add exprD mulrA.
+- by rewrite eval_mkPX IHPl IHPr mulrDr addrACA.
 Qed.
 
 (* Multiplication *)

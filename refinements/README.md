@@ -1,4 +1,3 @@
-- `param.v`: preliminaries for parametricity
 - `BinInt_ext.v`: miscellaneous results about binary integers from the Rocq
   standard library
 - `monalg_ext.v`: extension of `monalg.v` of the multinomials library

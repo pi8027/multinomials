@@ -36,9 +36,9 @@ Local Arguments Pos.add : simpl never.
 (* known as the Sparse Horner form (Grégoire and Mahboubi 2005)               *)
 (******************************************************************************)
 Module CPol.
-
-Section Def.
+Section OpsDef.
 Context (C : Type) (eqbC : C -> C -> bool).
+Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
 Inductive t : Type :=
   | Pc : C -> t
@@ -49,7 +49,9 @@ Inductive t : Type :=
   (* [Pinj _ (Pinj _ _)].                                                     *)
   | PinjX : positive -> positive -> t -> t -> t.
 
-Fixpoint eqbP (P P' : t) : bool :=
+Implicit Types (P Q : t).
+
+Fixpoint eqbP P P' : bool :=
   match P, P' with
   | Pc c, Pc c' => eqbC c c'
   | PinjX i j P Q, PinjX i' j' P' Q' =>
@@ -58,43 +60,12 @@ Fixpoint eqbP (P P' : t) : bool :=
   end.
 
 Lemma eqbPcorrect : (forall c c' : C, eqbC c c' -> c = c') ->
-  forall P P' : t, eqbP P P' -> P = P'.
+  forall P P', eqbP P P' -> P = P'.
 Proof.
 move=> HeqbC.
 elim=> [c|i j P IHP Q IHQ][c'|i' j' P' Q']//=; first by move=> /HeqbC->.
-by move=> /and4P[/Pos.eqb_eq-> /Pos.eqb_eq-> /IHP-> /IHQ->].
+by move=> /and4P[/eqP-> /eqP-> /IHP-> /IHQ->].
 Qed.
-
-Lemma eqbPrefl : reflexive eqbC -> reflexive eqbP.
-Proof. by move=> ?; elim=> //= i j _ -> _ ->; rewrite !Pos.eqb_refl. Qed.
-
-End Def.
-
-Lemma t_eqP_aux (C : Type) (eqbC : C -> C -> bool) :
-  (forall c c' : C, eqbC c c' -> c = c') ->
-  reflexive eqbC -> Equality.axiom (@eqbP C eqbC).
-Proof.
-move=> eqbCcorrect eqbCrefl P Q; apply/(iffP idP) => [|->]; last exact/eqbPrefl.
-by apply/eqbPcorrect.
-Qed.
-
-Lemma t_eqP (C : eqType) : Equality.axiom (@eqbP C eq_op).
-Proof. by apply t_eqP_aux=> // ? ? /eqP. Qed.
-
-HB.instance Definition _ (C : eqType) := hasDecEq.Build (t C) (@t_eqP C).
-HB.instance Definition _ (C : Type) (eqbC : C -> C -> bool)
-  (eqbCcorrect : forall c c' : C, eqbC c c' -> c = c')
-  (eqbCrefl: reflexive eqbC) :=
-  hasDecEq.Build (t C) (@t_eqP_aux C eqbC eqbCcorrect eqbCrefl).
-
-Section OpsDef.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-
-Abbreviation t := (t C).
-Abbreviation eqbP := (eqbP eqbC).
-
-Implicit Types (P Q : t).
 
 (* Polynomial operations *)
 
@@ -308,7 +279,7 @@ Lemma congr_eval s P Q : eqbP eqbC P Q -> evalP s P = evalP s Q.
 Proof.
 elim: P Q s => [c|i j P IHP Q IHQ] [c'|i' j' P' Q']//= s.
   exact: eqbCsound.
-by move=> /and4P[/Pos.eqb_spec<- /Pos.eqb_spec<- /IHP<- /IHQ<-].
+by move=> /and4P[/eqP<- /eqP<- /IHP<- /IHQ<-].
 Qed.
 
 Lemma eval0P s : evalP s zeroP = 0.
@@ -344,12 +315,12 @@ Lemma evalDPX s P j P' :
 Proof.
 move=> IHP.
 elim: P' j => [c|[i'|i'|] j' P' IHP' Q' _] j /=; try by do ?[lia|f_equal].
-have [->|{}j'->|{}j->] := Z_pos_subP.
-- by rewrite eval_mkPinjX IHP Pos.add_1_l Pos.pred_succ mulrDr addrA.
+have [{}j'->|{}j->|->] := Z_pos_subP.
 - rewrite eval_mkPinjX IHP/= !Pos.add_1_l !Pos.pred_succ CtoR_0 addr0.
   by rewrite Pos2Nat.inj_add exprD mulrDr addrA mulrA.
-rewrite eval_mkPinjX Pos.add_1_l Pos.pred_succ IHP'.
-by rewrite Pos2Nat.inj_add exprD mulrDr addrA mulrA.
+- rewrite eval_mkPinjX Pos.add_1_l Pos.pred_succ IHP'.
+  by rewrite Pos2Nat.inj_add exprD mulrDr addrA mulrA.
+- by rewrite eval_mkPinjX IHP Pos.add_1_l Pos.pred_succ mulrDr addrA.
 Qed.
 
 Lemma evalDPIX s P j Q i P' :
@@ -359,15 +330,15 @@ Lemma evalDPIX s P j Q i P' :
 Proof.
 move=> IHP IHQ/=; elim: P' i s => [c|i' j' P' _ Q' IHQ'] i s /=.
   by rewrite evalDPC addrA.
-have [{IHQ'}->|{}i'->|{}i->]/= := Z_pos_subP; first last.
-- by rewrite IHQ' addrCA Pos.add_assoc (Pos.add_comm i).
+have [{}i'->|{}i->|{IHQ'}->]/= := Z_pos_subP.
 - by rewrite IHQ/= addrA Pos.add_assoc (Pos.add_comm i').
-have [->|{}j'->|{}j ->]/= := Z_pos_subP.
-- by rewrite eval_mkPinjX IHP IHQ mulrDr addrACA.
+- by rewrite IHQ' addrCA Pos.add_assoc (Pos.add_comm i).
+have [{}j'->|{}j->|->]/= := Z_pos_subP.
 - rewrite eval_mkPinjX IHP IHQ/= mulrDr addrACA CtoR_0 addr0.
   by rewrite Pos.add_1_l Pos.pred_succ Pos2Nat.inj_add exprD mulrA.
-rewrite eval_mkPinjX IHQ evalDPX//= mulrDr addrACA.
-by rewrite Pos2Nat.inj_add exprD mulrA.
+- rewrite eval_mkPinjX IHQ evalDPX//= mulrDr addrACA.
+  by rewrite Pos2Nat.inj_add exprD mulrA.
+- by rewrite eval_mkPinjX IHP IHQ mulrDr addrACA.
 Qed.
 
 Lemma evalDP s P P' : evalP s (addP P P') = evalP s P + evalP s P'.
@@ -399,10 +370,10 @@ Lemma evalMPI s P i P' :
 Proof.
 move=> IHP; elim: P' i s => [c'|i' j' P' IHP' Q' IHQ'] i s /=.
   by rewrite eval_mkPinjS evalMPC.
-have [->|{}i'->|{}i->] := Z_pos_subP.
-- rewrite eval_mkPinjX IHP' IHP mulrDr mulrCA_vmX; do ?[lia|f_equal].
+have [{}i'->|{}i->|->] := Z_pos_subP.
 - by rewrite eval_mkPinjS IHP/= Pos.add_assoc (Pos.add_comm i').
-by rewrite eval_mkPinjX IHP' IHQ' mulrDr mulrCA_vmX; do ?[lia|f_equal].
+- by rewrite eval_mkPinjX IHP' IHQ' mulrDr mulrCA_vmX; do ?[lia|f_equal].
+- by rewrite eval_mkPinjX IHP' IHP mulrDr mulrCA_vmX; do ?[lia|f_equal].
 Qed.
 
 Lemma evalMPIX s P j Q i P' :
@@ -412,18 +383,18 @@ Lemma evalMPIX s P j Q i P' :
 Proof.
 move=> IHP IHQ; elim: P' i s => [c'|i' j' P' IHP' Q' IHQ'] i s /=.
   by rewrite evalMPC.
-have [->|{}i'->|{}i->] := Z_pos_subP.
+have [{}i'->|{}i->|->] := Z_pos_subP.
+- rewrite eval_mkPinjX IHP IHQ/= Pos.add_succ_l Pos_add_pred_r; first lia.
+  rewrite Pos.pred_succ Pos.succ_pred; first lia.
+  by rewrite Pos.add_assoc (Pos.add_comm i') mulrA -mulrDl.
+- rewrite eval_mkPinjX IHP' IHQ'/= Pos.add_succ_l Pos_add_pred_r; first lia.
+  rewrite Pos.pred_succ Pos.succ_pred; first lia.
+  by rewrite Pos.add_assoc (Pos.add_comm i) mulrCA_vmX mulrDr mulrA.
 - rewrite !evalDP !eval_mkPinjX !IHP IHQ eval_mkPinjS evalMPI//= CtoR_0 !addr0.
   rewrite !Pos.add_1_l Pos.succ_pred; first lia.
   rewrite Pos2Nat.inj_add exprD mulrA -mulrAC_vmX -mulrA.
   set XP := _ * evalP _ P; set XP' := _ * evalP _ P'.
   by rewrite mulrA mulrCA_vmX -/XP -/XP' addrACA -2!mulrDr -(addrC XP') -mulrDl.
-- rewrite eval_mkPinjX IHP IHQ/= Pos.add_succ_l Pos_add_pred_r; first lia.
-  rewrite Pos.pred_succ Pos.succ_pred; first lia.
-  by rewrite Pos.add_assoc (Pos.add_comm i') mulrA -mulrDl.
-rewrite eval_mkPinjX IHP' IHQ'/= Pos.add_succ_l Pos_add_pred_r; first lia.
-rewrite Pos.pred_succ Pos.succ_pred; first lia.
-by rewrite Pos.add_assoc (Pos.add_comm i) mulrCA_vmX mulrDr mulrA.
 Qed.
 
 Lemma evalMP s P P' : evalP s (mulP P P') = evalP s P * evalP s P'.

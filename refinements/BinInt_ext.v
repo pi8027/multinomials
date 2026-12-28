@@ -10,19 +10,20 @@ Set Uniform Inductive Parameters.
 HB.instance Definition _ := hasDecEq.Build positive Pos.eqb_spec.
 
 Variant Pos_compare_spec (x y : positive) : comparison -> Set :=
-  | Pos_compare_Gt : (x > y)%positive -> Pos_compare_spec Gt
+  | Pos_compare_Gt : (y < x)%positive -> Pos_compare_spec Gt
   | Pos_compare_Lt : (x < y)%positive -> Pos_compare_spec Lt
   | Pos_compare_Eq : x = y -> Pos_compare_spec Eq.
 
 Lemma Pos_compareP (x y : positive) : Pos_compare_spec x y (Pos.compare x y).
 Proof.
-by case E : (Pos.compare x y); constructor; first exact/Pos.compare_eq.
+case E : (Pos.compare x y); constructor => //; last exact/Pos.gt_lt.
+exact/Pos.compare_eq.
 Qed.
 
 Variant Z_pos_sub_spec (x y : positive) : Z -> Set :=
-  | Z_pos_sub_Eq : x = y -> Z_pos_sub_spec Z0
   | Z_pos_sub_Gt z : x = Pos.add y z -> Z_pos_sub_spec (Z.pos z)
-  | Z_pos_sub_Lt z : y = Pos.add x z -> Z_pos_sub_spec (Z.neg z).
+  | Z_pos_sub_Lt z : y = Pos.add x z -> Z_pos_sub_spec (Z.neg z)
+  | Z_pos_sub_Eq : x = y -> Z_pos_sub_spec Z0.
 
 Lemma Z_pos_subP (x y : positive) : Z_pos_sub_spec x y (Z.pos_sub x y).
 Proof.

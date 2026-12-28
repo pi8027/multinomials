@@ -135,10 +135,10 @@ Lemma evalDM s v w : evalM s (addM v w) = evalM s v + evalM s w.
 Proof.
 elim: v w s => [|i x v IHv] w s/=; first by rewrite add0r.
 elim: w s i => [|j y w IHw] s i; first by rewrite addr0.
-have [->|{}i->|{}j->]/= := Z_pos_subP.
-- by rewrite eval_mkMX CtoR_D IHv scalerDl addrACA.
+have [{}i->|{}j->|->]/= := Z_pos_subP.
 - by rewrite IHw Pos.add_assoc (Pos.add_comm i) addrCA.
-by rewrite IHv/= Pos.add_assoc (Pos.add_comm i j) !addrA.
+- by rewrite IHv/= Pos.add_assoc (Pos.add_comm i j) !addrA.
+- by rewrite eval_mkMX CtoR_D IHv scalerDl addrACA.
 Qed.
 
 Lemma eval_scaleM s x v : evalM s (scaleM x v) = CtoR x *: evalM s v.
