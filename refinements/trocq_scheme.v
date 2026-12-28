@@ -18,6 +18,57 @@ Import GRing.Theory.
 
 Section Trocq.
 
+(*
+KS: I guess the Trocq instances should be declared in the following way.
+
+Context (Pol : Type) (pol : eqType) (is_norm : pred Pol).
+Context (implem : pol -> Pol) (spec : Pol -> pol).
+Context (norm_implem : forall p, is_norm (implem p)).
+Context (implemK : cancel implem spec).
+Context (specK : {in is_norm, cancel spec implem}).
+
+Definition Pol_R (p : pol) (P : Pol) : Type := ((spec P = p) * is_norm P)%type.
+
+Definition RelParam_wW : Hierarchy.Param42b.Rel pol Pol.
+Proof.
+apply: (Param42b.BuildRel _ _ Pol_R); last first.
+  by apply: (Map2b.BuildHas _ _ _ spec) => ? ? [].
+unshelve eapply (MkUMap implem).
+- by move=> ? ? <-.
+- by move=> ? ? [<-]; exact: specK.
+by move=> ? ? ?; exact/injective_projections/bool_irrelevance/eq_irrelevance.
+Defined.
+
+#[projections(primitive)]
+Record Pol_norm :=
+  mkPol { Pol_of_Pol_norm :> Pol ; normP : is_norm Pol_of_Pol_norm }.
+
+Definition implem' (p : pol) : Pol_norm := mkPol (norm_implem p).
+Definition spec' (P : Pol_norm) : pol := spec (Pol_of_Pol_norm P).
+Definition Pol_norm_R (p : pol) (P : Pol_norm) : Type := spec P = p.
+
+Lemma Pol_norm_inj : injective Pol_of_Pol_norm.
+Proof.
+move=> [P1 normP1] [P2]/= /[swap] <- normP1'.
+by congr mkPol; apply: bool_irrelevance.
+Qed.
+
+Lemma spec'K : cancel spec' implem'.
+Proof. by move=> []? ?; apply/Pol_norm_inj/specK. Qed.
+
+Definition RelParam : Hierarchy.Param44.Rel pol Pol_norm.
+Proof.
+exists Pol_norm_R; last by unshelve eapply (MkUMap spec').
+unshelve eapply (MkUMap implem').
+- by move=> ? ? <-; apply: implemK.
+- by move=> ? ? <-; apply: spec'K.
+by move=> ? ? ?; apply/eq_irrelevance.
+Defined.
+
+Definition RelParam_Sym: Hierarchy.Param44.Rel Pol_norm pol.
+Proof. exact/Param44_sym/RelParam. Defined.
+*)
+
 Variable (I : choiceType).
 Variable (C : Type).
 
@@ -30,11 +81,12 @@ Hypothesis is_norm : pred Pol.
     Pol_of_Pol_norm :> Pol ;
     normP : is_norm Pol_of_Pol_norm
   }.
-Hypothesis monomT : choiceType -> predArgType.
+Hypothesis monomT : choiceType -> predArgType. (* unused *)
 Definition pol : Type := {malg R[I]}.
 Hypothesis implem : pol -> Pol.
 Hypothesis norm_implem : forall p, is_norm (implem p).
 Hypothesis spec : Pol -> pol.
+(* KS: I would rename fgK and gf_can to implemK and specK, respectively. *)
 Hypothesis fgK : cancel implem spec.
 Hypothesis gf_can : {in is_norm, cancel spec implem}.
 Hypothesis zeroP' : Pol.
@@ -47,7 +99,16 @@ Hypothesis same_0 : spec zeroP' = zero_pol.
 Hypothesis addPol' : Pol -> Pol -> Pol.
 Hypothesis normDP : forall P Q, is_norm P -> is_norm Q -> is_norm (addPol' P Q).
 
+(*
+KS: I prefer the refinement relations to take pol and Pol (in general,
+proof-oriented and computation-oriented representations) as the first and second
+arguments, respectively, and try to stick to the same order as much as possible.
+*)
 Definition specG : Pol -> pol -> Type := fun P p=> ((spec P = p) * is_norm P)%type.
+(*
+KS: The relation between Pol_norm and pol (below) should be just the graph of
+spec'; we don't need the is_norm condition in the relation.
+*)
 Let specG_norm : Pol_norm -> pol -> Type := specG.
 
 Definition addpol : pol -> pol -> pol := fun p q => p + q.
@@ -121,6 +182,15 @@ Defined.
 Definition RelParam: Hierarchy.Param44.Rel pol Pol_norm.
 Proof. by apply Param44_sym; apply RelParam_Sym. Defined.
 
+(*
+KS: IIUC, the code below composes two relations (between pol and Pol_norm, and
+then between Pol_norm and Pol) to relate pol and Pol, but this construction
+seems to have a few issues:
+- the relation between Pol_norm and Pol uses zeroP' as the "default value" of
+  Pol_norm,
+- The relation between pol and Pol should be specG above, but it's probably not
+  the case.
+*)
 Definition RelPolW : Hierarchy.Param42b.Rel Pol_norm Pol.
 Proof.
 unshelve apply: Rsub.

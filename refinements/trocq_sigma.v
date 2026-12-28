@@ -94,6 +94,11 @@ Defined.
 Definition RelParam_Sym : Hierarchy.Param44.Rel Pol_norm pol.
 Proof. apply Param44_sym; apply RelParam. Defined.
 
+(*
+KS: I found it weird that we need to explicitly declare constants of the boolean
+comparison coerced to `Type`. I guess what we actually need is the identity
+translation of the `is_true` coercion?
+*)
 Definition eqbPol'w : Pol -> Pol -> bool := fun P Q => (CPol.eqbP eqbC P Q).
 Definition eqbPol' : Pol -> Pol -> Type := eqbPol'w.
 Definition eqbPolw : Pol_norm -> Pol_norm -> bool := fun P Q => eqbPol'w (Pol_of_Pol_norm P) (Pol_of_Pol_norm Q).
