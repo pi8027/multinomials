@@ -151,24 +151,12 @@ Context (comm_vm : forall x i, GRing.comm x (vm i)).
 Abbreviation t := (t C).
 Abbreviation zeroP := (@zeroP C zeroC).
 Abbreviation oneP := (@oneP C oneC).
-Abbreviation mkPinjS := (@mkPinjS C).
-Abbreviation mkPinjX := (@mkPinjX C eqbC zeroC).
 Abbreviation mkXi := (@mkXi C zeroC oneC).
 Abbreviation oppP := (@oppP C oppC).
-Abbreviation addPC := (@addPC C addC).
-Abbreviation addPX := (@addPX C eqbC zeroC).
-Abbreviation addPIX := (@addPIX C eqbC zeroC addC).
 Abbreviation addP := (@addP C eqbC zeroC addC).
-Abbreviation mulPC := (@mulPC C eqbC zeroC oneC mulC).
-Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Abbreviation mulPI := (@mulPI C eqbC zeroC oneC mulC).
-Abbreviation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
 Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
 Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 Abbreviation PtoR := (evalP CtoR vm).
-
-Implicit Types (s : positive) (P Q : t).
 
 (* Normalisation *)
 Definition norm :=
@@ -263,20 +251,12 @@ Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
 Abbreviation t := (t C).
 Abbreviation zeroP := (@zeroP C zeroC).
 Abbreviation oneP := (@oneP C oneC).
-Abbreviation mkPX := (@mkPX C eqbC zeroC).
 Abbreviation mkXi := (@mkXi C zeroC oneC).
 Abbreviation oppP := (@oppP C oppC).
-Abbreviation addCP := (@addCP C addC).
-Abbreviation addPX := (@addPX C eqbC zeroC).
 Abbreviation addP := (@addP C eqbC zeroC addC).
-Abbreviation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
-Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
 Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
 Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
 Abbreviation PtoR := (@evalP C R CtoR vm).
-
-Implicit Types (P Q : t).
 
 Definition norm :=
   RingSyntax.eval zeroP oneP oppP addP mulP powPN (@Pc C) mkXi.
@@ -381,8 +361,6 @@ Abbreviation oppM := (@Mod.oppM Pol oppP).
 Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
 Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
 Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
-
-Implicit Types (P Q : Pol) (M : Mod).
 
 Definition norm :=
   @ModuleSyntax.eval (RingSyntax.t C) Mod zeroM oppM addM
@@ -500,8 +478,6 @@ Abbreviation oppM := (@Mod.oppM Pol oppP).
 Abbreviation addM := (@Mod.addM Pol eqbP zeroP addP).
 Abbreviation scaleM := (@Mod.scaleM Pol eqbP zeroP mulP).
 Abbreviation MtoU := (@Mod.evalM Pol R U PtoR vmU).
-
-Implicit Types (P Q : Pol) (M : Mod).
 
 Definition norm :=
   @ModuleSyntax.eval (RingSyntax.t C) Mod zeroM oppM addM
@@ -652,8 +628,6 @@ Abbreviation mulCNP := (@NCPol.mulCP CPol eqbCP zeroCP oneCP mulCP).
 Abbreviation mulNP := (@NCPol.mulP CPol eqbCP zeroCP oneCP addCP mulCP).
 Abbreviation powNPN := (@NCPol.powPN CPol eqbCP zeroCP oneCP addCP mulCP).
 Abbreviation NPtoA := (@NCPol.evalP CPol A (fun e => (CPtoR e)%:A) vmA).
-
-Implicit Types (P Q : Pol).
 
 Definition norm :=
   @AlgebraSyntax.eval (RingSyntax.t C) Pol

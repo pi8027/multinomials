@@ -159,16 +159,10 @@ Qed.
 Lemma mcoeff_mod (G : nmodType) (m1 m2 : fmonom I) (g : {malg G[fmonom I]}) :
   (modfgm m1 g)@_m2 = if dvdm m1 m2 then 0 else g@_m2.
 Proof.
-rewrite raddf_sum/= big_fset_condE/=.
-set supp := imfset _ _ _; case: (boolP (m2 \in supp)).
-  move=> /[dup] /big_fsetD1->/=; rewrite !inE/= => /andP[_ ?]; rewrite ifN//.
-  rewrite mcoeffUU big1_fset ?addr0//= => i.
-  by rewrite !inE => /and3P[ik _ _] _; rewrite mcoeffU (negbTE ik).
-rewrite inE negb_and negbK => hk; set rhs := RHS.
-have {rhs}->: rhs = 0.
-  by rewrite /rhs; case/orP: hk => [kg|->]//; rewrite mcoeff_outdom// if_same.
-rewrite big1_fset//= => i /[!inE] /andP[ig mi] _.
-by rewrite mcoeffU; case: eqP hk mi => //<- /[!ig]/= ->.
+rewrite (modfgmEw _ (fsubsetUr [fset m2]%fset _)) raddf_sum big_mkcond/=.
+rewrite (big_fsetD1 m2) ?fset1U1//= big1_fset => [k /[!inE] /andP[km2 _] _|].
+  by rewrite mcoeffU (negbTE km2) if_same.
+by rewrite addr0 if_neg mcoeffUU.
 Qed.
 
 Lemma divfgMm (G : nmodType) (m1 m2 : fmonom I) (g : {malg G[fmonom I]}) :

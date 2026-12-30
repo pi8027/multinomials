@@ -395,8 +395,7 @@ apply/evalMP => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
 - by rewrite CtoR_1 rmorph1.
 - by rewrite CtoR_D rmorphD.
 - by rewrite CtoR_M rmorphM.
-rewrite /GRing.comm mulfgU mulUfg; apply/eq_bigr => /= j _.
-by rewrite mul1m mulm1 mcoeffU commr_nat.
+by rewrite /GRing.comm !mulfgUU mul1r mulr1 mul1m mulm1.
 Qed.
 
 Lemma mul_R : forall p P, t_R p P -> forall q Q, t_R q Q ->
@@ -413,8 +412,7 @@ apply/evalXPN => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
 - by rewrite CtoR_1 rmorph1.
 - by rewrite CtoR_D rmorphD.
 - by rewrite CtoR_M rmorphM.
-rewrite /GRing.comm mulfgU mulUfg; apply/eq_bigr => /= j _.
-by rewrite mul1m mulm1 mcoeffU commr_nat.
+by rewrite /GRing.comm !mulfgUU mul1r mulr1 mul1m mulm1.
 Qed.
 
 Lemma powN_R : forall p P, t_R p P -> forall n n', N.to_nat n' = n ->

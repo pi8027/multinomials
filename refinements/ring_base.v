@@ -17,12 +17,11 @@ Import GRing.Theory.
 (* Mixed non-commutative and commutative polynomials                          *)
 (******************************************************************************)
 Module Mixed.
-
-Section EvalAlmostRing.
+Section Mixed.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-Context (R : pzSemiRingType) (oppR : semiRingOpp R) (CtoR : C -> R).
-Context (cvm ncvm : positive -> R).
+Context (R : pzSemiRingType) (oppR : semiRingOpp R).
+Context (CtoR : C -> R) (cvm ncvm : positive -> R).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
 Context (CtoR_0 : CtoR zeroC = 0).
 Context (CtoR_1 : CtoR oneC = 1).
@@ -75,12 +74,11 @@ Qed.
 (* Exponentiation *)
 Lemma evalXPN P n : evalP (powPN P n) = evalP P ^+ N.to_nat n.
 Proof.
-rewrite NCPol.evalXPN //=.
+rewrite NCPol.evalXPN //.
 - exact: CPol.evalDP.
 - exact: CPol.evalMP.
 by move=> x p; apply: CPol.comm_evalP.
 Qed.
 
-End EvalAlmostRing.
-
+End Mixed.
 End Mixed.

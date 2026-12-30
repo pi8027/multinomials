@@ -33,7 +33,7 @@ Import GRing.Theory.
 (* Computation-oriented representation of (non-commutative) polynomials       *)
 (******************************************************************************)
 Module NCPol.
-Section OpsDef.
+Section NCPol.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
@@ -163,14 +163,10 @@ Fixpoint powPpos (res P : t) (p : positive) : t :=
 
 Definition powPN P n := if n is Npos p then powPpos oneP P p else oneP.
 
-End OpsDef.
-
 (*************************)
 (* Evaluation of NCPol.t *)
 (*************************)
-Section EvalAlmostRing.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+
 Context (R : pzSemiRingType) (oppR : semiRingOpp R) (CtoR : C -> R).
 Context (vm : positive -> R).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
@@ -181,30 +177,13 @@ Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm_CtoR : forall i c, GRing.comm (vm i) (CtoR c)).
 
-Abbreviation t := (t C).
-Abbreviation zeroP := (@zeroP C zeroC).
-Abbreviation oneP := (@oneP C oneC).
-Abbreviation mkPX := (@mkPX C eqbC zeroC).
-Abbreviation mkXi := (@mkXi C zeroC oneC).
-Abbreviation oppP := (@oppP C oppC).
-Abbreviation addCP := (@addCP C addC).
-Abbreviation addPX := (@addPX C eqbC zeroC).
-Abbreviation addP := (@addP C eqbC zeroC addC).
-Abbreviation mulCP_aux := (@mulCP_aux C eqbC zeroC mulC).
-Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
-Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-
-Implicit Types (P Q : t).
-
 Fixpoint evalP P : R :=
   match P with
   | Pc c => CtoR c
   | PX i n P Q => vm i ^+ Pos.to_nat n * evalP P + evalP Q
   end.
 
-Lemma congr_eval P Q : eqbP eqbC P Q -> evalP P = evalP Q.
+Lemma congr_eval P Q : eqbP P Q -> evalP P = evalP Q.
 Proof.
 elim: P Q => [c|i n P IHP Q IHQ] [c'|j m P' Q']//=; first exact: eqbCsound.
 by move=> /and4P[/eqP<- /eqP<- /IHP<- /IHQ<-].
@@ -308,8 +287,7 @@ case: n => [|p]/=; first by rewrite CtoR_1.
 by rewrite evalXPp/= CtoR_1 mul1r.
 Qed.
 
-End EvalAlmostRing.
-
+End NCPol.
 End NCPol.
 
 Arguments NCPol.evalP : simpl never.

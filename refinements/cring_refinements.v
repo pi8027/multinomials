@@ -45,7 +45,6 @@ Abbreviation addPC := (@addPC C addC).
 Abbreviation addPX := (@addPX C eqbC zeroC).
 Abbreviation addPIX := (@addPIX C eqbC zeroC addC).
 Abbreviation addP := (@addP C eqbC zeroC addC).
-Abbreviation mapP := (@mapP C).
 Abbreviation mapP' := (@mapP' C eqbC zeroC).
 Abbreviation mulPC := (@mulPC C eqbC zeroC oneC mulC).
 Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
@@ -443,8 +442,7 @@ apply/evalMP => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
 - by rewrite CtoR_1 rmorph1.
 - by rewrite CtoR_D rmorphD.
 - by rewrite CtoR_M rmorphM.
-rewrite /GRing.comm mulfgU mulUfg.
-by apply/eq_bigr => /= j _; rewrite mul1r mulr1 mulmC.
+exact: commU.
 Qed.
 
 Lemma mul_R : forall p P, t_R p P -> forall q Q, t_R q Q ->
@@ -461,8 +459,7 @@ apply/evalXPN => /=[? ? /eqbCsound->//|||? ?|? ?|? ?]/=.
 - by rewrite CtoR_1 rmorph1.
 - by rewrite CtoR_D rmorphD.
 - by rewrite CtoR_M rmorphM.
-rewrite /GRing.comm mulfgU mulUfg.
-by apply/eq_bigr => /= j _; rewrite mul1r mulr1 mulmC.
+exact: commU.
 Qed.
 
 Lemma powN_R : forall p P, t_R p P -> forall n n', N.to_nat n' = n ->

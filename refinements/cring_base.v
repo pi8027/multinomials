@@ -36,7 +36,7 @@ Local Arguments Pos.add : simpl never.
 (* known as the Sparse Horner form (Grégoire and Mahboubi 2005)               *)
 (******************************************************************************)
 Module CPol.
-Section OpsDef.
+Section CPol.
 Context (C : Type) (eqbC : C -> C -> bool).
 Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
@@ -49,7 +49,7 @@ Inductive t : Type :=
   (* [Pinj _ (Pinj _ _)].                                                     *)
   | PinjX : positive -> positive -> t -> t -> t.
 
-Implicit Types (P Q : t).
+Implicit Types (s : positive) (P Q : t).
 
 Fixpoint eqbP P P' : bool :=
   match P, P' with
@@ -226,14 +226,10 @@ Fixpoint powPpos (res P : t) (p : positive) : t :=
 
 Definition powPN P n := if n is Npos p then powPpos oneP P p else oneP.
 
-End OpsDef.
-
 (************************)
 (* Evaluation of CPol.t *)
 (************************)
-Section EvalAlmostRing.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+
 Context (R : pzSemiRingType) (oppR : semiRingOpp R) (CtoR : C -> R).
 Context (vm : positive -> R).
 Context (eqbCsound : forall c c', eqbC c c' -> CtoR c = CtoR c').
@@ -243,27 +239,6 @@ Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 Context (comm_vm : forall x i, GRing.comm x (vm i)).
-
-Abbreviation t := (t C).
-Abbreviation zeroP := (@zeroP C zeroC).
-Abbreviation oneP := (@oneP C oneC).
-Abbreviation mkPinjS := (@mkPinjS C).
-Abbreviation mkPinjX := (@mkPinjX C eqbC zeroC).
-Abbreviation mkXi := (@mkXi C zeroC oneC).
-Abbreviation oppP := (@oppP C oppC).
-Abbreviation addPC := (@addPC C addC).
-Abbreviation addPX := (@addPX C eqbC zeroC).
-Abbreviation addPIX := (@addPIX C eqbC zeroC addC).
-Abbreviation addP := (@addP C eqbC zeroC addC).
-Abbreviation mulPC := (@mulPC C eqbC zeroC oneC mulC).
-Abbreviation mulCP := (@mulCP C eqbC zeroC oneC mulC).
-Abbreviation mulPI := (@mulPI C eqbC zeroC oneC mulC).
-Abbreviation mulPIX := (@mulPIX C eqbC zeroC oneC addC mulC).
-Abbreviation mulP := (@mulP C eqbC zeroC oneC addC mulC).
-Abbreviation powPpos := (@powPpos C eqbC zeroC oneC addC mulC).
-Abbreviation powPN := (@powPN C eqbC zeroC oneC addC mulC).
-
-Implicit Types (s : positive) (P Q : t).
 
 Fixpoint evalP s P : R :=
   match P with
@@ -279,7 +254,7 @@ Proof. by rewrite !mulrA commrX. Qed.
 Let mulrAC_vmX x y i n : x * y * vm i ^+ n = x * vm i ^+ n * y.
 Proof. by rewrite -!mulrA commrX. Qed.
 
-Lemma congr_eval s P Q : eqbP eqbC P Q -> evalP s P = evalP s Q.
+Lemma congr_eval s P Q : eqbP P Q -> evalP s P = evalP s Q.
 Proof.
 elim: P Q s => [c|i j P IHP Q IHQ] [c'|i' j' P' Q']//= s.
   exact: eqbCsound.
@@ -436,8 +411,7 @@ move=> Hx; elim: P s => //= i j P IHP Q IHQ s.
 exact/commrD/IHQ/commrM/IHP/commrX.
 Qed.
 
-End EvalAlmostRing.
-
+End CPol.
 End CPol.
 
 Arguments CPol.evalP : simpl never.

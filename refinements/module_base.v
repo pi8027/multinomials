@@ -17,14 +17,15 @@ Import GRing.Theory.
 (* Computation-oriented representation of free (semi)modules                  *)
 (******************************************************************************)
 Module Mod.
-
-Section Def.
-
+Section Mod.
 Context (C : Type) (eqbC : C -> C -> bool).
+Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
 
 Inductive t : Type :=
   | MO : t
   | MX : positive -> C -> t -> t.
+
+Implicit Types (s : positive) (v w : t).
 
 Fixpoint eqbM (v w : t) : bool :=
   match v, w with
@@ -39,18 +40,6 @@ Proof.
 move=> HeqbC.
 by elim=> [|i x v IHv] [|j y w]//= /and3P[/Pos.eqb_eq-> /HeqbC-> /IHv->].
 Qed.
-
-End Def.
-
-Arguments MO {C}.
-
-Section OpsDef.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
-
-Abbreviation t := (t C).
-
-Implicit Types (v w : t).
 
 Definition mkMinj i v : t :=
   if v is MX i' x v then MX (Pos.add i i') x v else MO.
@@ -81,14 +70,10 @@ Fixpoint addM v w {struct v} : t :=
 Fixpoint scaleM x v {struct v} : t :=
   if v is MX i y v then mkMX i (mulC x y) (scaleM x v) else MO.
 
-End OpsDef.
-
 (***********************)
 (* Evaluation of Mod.t *)
 (***********************)
-Section EvalSemiModule.
-Context (C : Type) (eqbC : C -> C -> bool).
-Context (zeroC oneC : C) (oppC : C -> C) (addC mulC : C -> C -> C).
+
 Context (R : pzSemiRingType) (oppR : semiRingOpp R).
 Context (U : lSemiModType R) (oppU : lSemiModOpp oppR U).
 Context (CtoR : C -> R) (vm : positive -> U).
@@ -99,22 +84,12 @@ Context (CtoR_N : {morph CtoR : x / oppC x >-> oppR x}).
 Context (CtoR_D : {morph CtoR : x y / addC x y >-> x + y}).
 Context (CtoR_M : {morph CtoR : x y / mulC x y >-> x * y}).
 
-Abbreviation t := (t C).
-Abbreviation mkMinj := (@mkMinj C).
-Abbreviation mkMX := (@mkMX C eqbC zeroC).
-Abbreviation mkXi := (@mkXi C oneC).
-Abbreviation oppM := (@oppM C oppC).
-Abbreviation addM := (@addM C eqbC zeroC addC).
-Abbreviation scaleM := (@scaleM C eqbC zeroC mulC).
-
-Implicit Types (s : positive) (u v : t).
-
 Fixpoint evalM s v : U :=
   if v is MX i x v then
     let s' := Pos.add i s in CtoR x *: vm (Pos.pred s') + evalM s' v
   else 0.
 
-Lemma congr_eval s u v : eqbM eqbC u v -> evalM s u = evalM s v.
+Lemma congr_eval s u v : eqbM u v -> evalM s u = evalM s v.
 Proof.
 elim: u v s => [|i x u IHu] [|j y v] s//=.
 by move=> /and3P[/Pos.eqb_eq-> /eqbCsound-> /IHu->].
@@ -159,6 +134,5 @@ elim: v s => [|i y v IHv] s/=; first by rewrite scaler0.
 by rewrite eval_mkMX IHv CtoR_M -scalerA -scalerDr.
 Qed.
 
-End EvalSemiModule.
-
+End Mod.
 End Mod.
